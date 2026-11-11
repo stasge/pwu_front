@@ -1,0 +1,56 @@
+<!-- Свіжість живого списку: «Оновлено N с тому» або попередження, що синхронізація зупинилась. -->
+<script setup lang="ts">
+import { computed } from 'vue';
+
+const props = defineProps<{
+    /** вік даних у секундах, null — даних ще немає */
+    age: number | null
+    stale: boolean
+    /** не вдалося оновити дані з сайту */
+    error?: boolean
+}>()
+
+const text = computed(() => {
+    if (props.age == null) return 'Даних поки немає'
+    if (props.stale) {
+        const since = new Date(Date.now() - props.age * 1000).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
+        return `Дані застарілі: синхронізація зупинилась о ${since}`
+    }
+    const s = Math.round(props.age)
+    return s < 5 ? 'Оновлено щойно' : `Оновлено ${s} с тому`
+})
+</script>
+<template>
+    <p class="sync" :class="{ 'sync--warn': stale || age == null || error }" role="status">
+        <i />
+        <span>{{ text }}</span>
+        <span v-if="error && !stale" class="sync__error">· не вдалося оновити</span>
+    </p>
+</template>
+<style scoped lang="scss">
+.sync {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: "Candara", sans-serif;
+    font-size: 13px;
+    color: rgba(248, 248, 248, 0.6);
+    white-space: nowrap;
+
+    i {
+        flex-shrink: 0;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #aee961;
+    }
+
+    &--warn {
+        color: #fbd298;
+        white-space: normal;
+
+        i { background: #fbd298; }
+    }
+}
+</style>

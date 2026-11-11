@@ -30,6 +30,7 @@ import PollPage from "@/pages/PollPage.vue";
 import AdminPolls from "@/pages/AdminPolls.vue";
 import AdminTournament from "@/pages/AdminTournament.vue";
 import TournamentLive from "@/pages/TournamentLive.vue";
+import Market from "@/pages/Market.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -178,6 +179,11 @@ const router = createRouter({
       path: "/tract-calculator/:id",
       name: "tract-calculator-result",
       component: TractCalcResult,
+    },
+    {
+      path: "/market",
+      name: "market",
+      component: Market,
     },
     {
       path: "/single-news/:id",

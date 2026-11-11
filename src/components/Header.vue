@@ -150,6 +150,14 @@ function handleClickOutside(event: MouseEvent) {
                                         <img src="@/assets/icons/book-icon.svg" alt="" class="header-menu__dropdown-item-icon">
                                         <span>Калькулятор трактатів</span>
                                     </router-link>
+                                    <router-link
+                                        :to="{ name: 'market' }"
+                                        class="header-menu__dropdown-item flex align-items-center"
+                                        @click="isToolsOpen = false"
+                                    >
+                                        <img src="@/assets/icons/market-icon.svg" alt="" class="header-menu__dropdown-item-icon">
+                                        <span>Ринок Valor</span>
+                                    </router-link>
                                     <a
                                         href="https://db.valor.in.ua/pet-skills"
                                         target="_blank"
@@ -274,6 +282,10 @@ function handleClickOutside(event: MouseEvent) {
                     </li>
                     <li class="header-burger-item">
                         <router-link :to="{ name: 'tract-calculator' }" @click="isBurgerOpen = false">Калькулятор трактатів</router-link>
+                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
+                    </li>
+                    <li class="header-burger-item">
+                        <router-link :to="{ name: 'market' }" @click="isBurgerOpen = false">Ринок Valor</router-link>
                         <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
                     </li>
                     <li class="header-burger-item">

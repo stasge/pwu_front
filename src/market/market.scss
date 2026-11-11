@@ -1,0 +1,254 @@
+// Спільні стилі сторінки ринку та її вкладок (підключаються в pages/Market.vue).
+.market {
+    --m-text: #f8f8f8;
+    --m-muted: rgba(248, 248, 248, 0.55);
+    --m-line: rgba(248, 248, 248, 0.1);
+    --m-gold: #fbd298;
+    --m-sell: #fbd298;
+    --m-buy: #7fd6cf;
+
+    .m-panel {
+        position: relative;
+        width: 100%;
+        padding: 30px 40px 40px;
+        border-radius: 5px;
+        background: rgba(26, 26, 26, 0.95);
+
+        @media (max-width: 767px) {
+            padding: 24px 14px 30px;
+        }
+    }
+
+    .m-panel__title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 400;
+        letter-spacing: -0.03em;
+    }
+
+    .m-panel__hint {
+        margin: 0 0 20px;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        color: var(--m-muted);
+    }
+
+    .m-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--m-line);
+    }
+
+    .m-search {
+        flex: 1 1 240px;
+        min-width: 0;
+        height: 40px;
+        padding: 0 14px;
+        border: 1px solid var(--m-line);
+        border-radius: 5px;
+        outline: none;
+        background: rgba(0, 0, 0, 0.4);
+        color: var(--m-text);
+        font-family: "Candara", sans-serif;
+        font-size: 16px;
+
+        &::placeholder { color: var(--m-muted); }
+        &:focus { border-color: rgba(251, 210, 152, 0.6); }
+    }
+
+    .m-select {
+        height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--m-line);
+        border-radius: 5px;
+        outline: none;
+        background: #141414;
+        color: var(--m-text);
+        font-family: "Candara", sans-serif;
+        font-size: 15px;
+
+        &:focus { border-color: rgba(251, 210, 152, 0.6); }
+    }
+
+    // Перемикач із двох-трьох варіантів
+    .m-switch {
+        display: flex;
+        padding: 3px;
+        border-radius: 5px;
+        background: rgba(0, 0, 0, 0.4);
+
+        button {
+            height: 34px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 4px;
+            background: none;
+            color: var(--m-muted);
+            font-family: "VollkornSC", sans-serif;
+            font-size: 16px;
+            transition: color 0.2s ease, background 0.2s ease;
+
+            &:hover { color: var(--m-text); }
+
+            &.active {
+                background: rgba(248, 248, 248, 0.12);
+                color: var(--m-gold);
+            }
+        }
+    }
+
+    .m-side {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 99px;
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        line-height: 1;
+        white-space: nowrap;
+
+        &--sell { background: rgba(251, 210, 152, 0.15); color: var(--m-sell); }
+        &--buy { background: rgba(127, 214, 207, 0.15); color: var(--m-buy); }
+    }
+
+    .m-price {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: "Candara", sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        img { width: 16px; height: 16px; }
+    }
+
+    .m-state {
+        padding: 40px 20px 10px;
+        text-align: center;
+        font-size: 18px;
+        color: rgba(248, 248, 248, 0.7);
+
+        button { margin-top: 12px; }
+    }
+
+    .m-link {
+        padding: 0;
+        border: none;
+        border-bottom: 1px solid rgba(248, 248, 248, 0.4);
+        background: none;
+        color: rgba(248, 248, 248, 0.8);
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        text-align: left;
+        transition: opacity 0.2s ease;
+
+        &:hover { opacity: 0.7; }
+    }
+
+    .m-pagination {
+        margin-top: 30px;
+    }
+
+    .m-muted {
+        color: var(--m-muted);
+    }
+
+    .m-toolbar__sync {
+        margin-left: auto;
+    }
+
+    // Звідки пропозиція: кіт чи комісійний магазин
+    .m-source {
+        display: inline-block;
+        margin-right: 4px;
+        padding: 2px 6px;
+        border-radius: 99px;
+        font-size: 11px;
+        line-height: 1.2;
+
+        &--stalls { background: rgba(251, 210, 152, 0.12); color: var(--m-sell); }
+        &--shops { background: rgba(178, 160, 255, 0.14); color: #c3b6ff; }
+    }
+
+    .m-note {
+        margin: 20px 0 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: var(--m-muted);
+    }
+
+    // Таблиця з рядками-картками на телефоні (аукціон, обмін, рейтинг)
+    .m-table {
+        margin-top: 10px;
+        font-family: "Candara", sans-serif;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+
+        &__row {
+            display: grid;
+            align-items: center;
+            gap: 10px;
+            min-height: 52px;
+            padding: 6px 20px;
+            border-radius: 10px;
+            text-align: right;
+
+            &:nth-child(even) { background: rgba(0, 0, 0, 0.4); }
+
+            > * {
+                margin: 0;
+                min-width: 0;
+                white-space: nowrap;
+            }
+
+            > .m-price { justify-content: flex-end; }
+            > :first-child { text-align: left; }
+
+            &--head {
+                min-height: 44px;
+                font-family: "VollkornSC", sans-serif;
+                font-size: 16px;
+                color: var(--m-muted);
+            }
+        }
+
+        &__main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 767px) {
+            &__row {
+                grid-template-columns: 1fr !important;
+                gap: 8px;
+                padding: 14px;
+                text-align: left;
+
+                &--head { display: none; }
+
+                > [data-label] {
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 10px;
+
+                    &::before {
+                        content: attr(data-label);
+                        color: rgba(248, 248, 248, 0.4);
+                    }
+                }
+
+                > .m-price {
+                    justify-content: space-between;
+
+                    img { margin-left: auto; }
+                }
+            }
+        }
+    }
+}
