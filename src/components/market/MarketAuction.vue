@@ -87,10 +87,10 @@ watch(totalPages, (total) => {
                 <p class="m-table__main"><ItemIcon :id="lot.item_id" /><span>{{ itemName(lot.item_id) }}</span></p>
                 <p data-label="Кількість:">{{ formatPrice(lot.count) }}</p>
                 <p data-label="Поточна ставка:" class="m-price">
-                    <img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(lot.bid) }}
+                    <img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(lot.bid) }}
                 </p>
                 <p data-label="Викуп:" class="m-price">
-                    <template v-if="lot.buyout"><img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(lot.buyout) }}</template>
+                    <template v-if="lot.buyout"><img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(lot.buyout) }}</template>
                     <span v-else class="m-muted">—</span>
                 </p>
                 <p data-label="Продавець:" class="lots__seller">{{ roleName(lot.seller_name, lot.seller) }}</p>

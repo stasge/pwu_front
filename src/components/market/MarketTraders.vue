@@ -54,7 +54,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
                 <p class="rating__name">{{ roleName(trader.name, trader.roleid) }}</p>
                 <p data-label="Продано, шт.:">{{ formatPrice(trader.items) }}</p>
                 <p data-label="Заробив монет:" class="m-price">
-                    <img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(trader.gold) }}
+                    <img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(trader.gold) }}
                 </p>
                 <p data-label="Частка обігу:" class="rating__share">
                     <span class="rating__bar" aria-hidden="true"><i :style="{ width: `${trader.bar}%` }" /></span>

@@ -122,7 +122,8 @@
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
 
-        img { width: 16px; height: 16px; }
+        // іконка монет (19×19 jpg) зі злегка заокругленими кутами
+        img { width: 16px; height: 16px; border-radius: 4px; }
     }
 
     .m-state {

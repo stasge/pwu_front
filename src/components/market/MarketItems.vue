@@ -199,7 +199,7 @@ const retry = () => {
                         <span>{{ group.name }}</span>
                     </span>
                     <span class="m-price" data-label="Ціна:">
-                        <img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(group.best) }}
+                        <img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(group.best) }}
                     </span>
                     <span data-label="Кількість:">{{ formatPrice(group.total) }}</span>
                     <span data-label="Пропозицій:">{{ group.offers.length }}</span>
@@ -219,7 +219,7 @@ const retry = () => {
                             </div>
                             <span class="offers__count">{{ formatPrice(offer.item.count) }} шт.</span>
                             <span class="m-price">
-                                <img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(offer.item.price) }}
+                                <img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(offer.item.price) }}
                             </span>
                         </div>
                     </div>
