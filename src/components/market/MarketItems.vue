@@ -456,8 +456,13 @@ const retry = () => {
     }
 
     &__count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         min-width: 20px;
-        padding: 1px 6px;
+        height: 20px;
+        padding: 0 6px;
+        line-height: 1;
         border-radius: 99px;
         background: rgba(251, 210, 152, 0.15);
         color: #fbd298;
