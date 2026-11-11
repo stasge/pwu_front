@@ -38,7 +38,7 @@ const lastRate = computed(() => {
             <template v-else>
                 <p v-if="lastRate" class="exchange__last">
                     <span class="m-muted">Останній курс ({{ formatDay(lastRate.day) }})</span>
-                    <b class="m-price"><img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(lastRate.avg_price) }}</b>
+                    <b class="m-price"><img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(lastRate.avg_price) }}</b>
                 </p>
                 <MarketBars :bars="rateBars" :label-every="5" :format-value="formatCompact" />
             </template>
@@ -67,7 +67,7 @@ const lastRate = computed(() => {
                 <div v-for="(fill, index) of live.part.value.list" :key="`${fill.at}-${index}`" class="m-table__row">
                     <p class="m-table__main">{{ formatTime(fill.at) }}</p>
                     <p data-label="Золота:">{{ formatPrice(fill.volume) }}</p>
-                    <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(fill.price) }}</p>
+                    <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(fill.price) }}</p>
                     <p data-label="Сума:" :title="formatPrice(fill.price * fill.volume)">{{ formatCompact(fill.price * fill.volume) }}</p>
                 </div>
             </div>

@@ -117,7 +117,7 @@ const noun = computed(() => props.kind === 'stalls'
                                 <span class="owner__item">{{ itemName(item.item_id) }}</span>
                                 <span class="m-muted">×{{ formatPrice(item.count) }}</span>
                                 <span class="m-price">
-                                    <img src="@/assets/icons/coins-icon.jpg" alt="">{{ formatPrice(item.price) }}
+                                    <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(item.price) }}
                                 </span>
                             </li>
                         </ul>
