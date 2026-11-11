@@ -87,7 +87,10 @@ export const mapName = (map: string) => MAP_NAMES[map] ?? map
  * Де стоїть кіт. В основному світі — координати, як їх показує мінікарта гри
  * ((x + 4000) / 10, (z + 5500) / 10; x/z у базі — ігрові одиниці). В інстансах — назва локації.
  */
-export const stallPlace = (stall: Pick<Stall, 'map' | 'x' | 'z'>) => {
-    if (stall.map !== 'gs01') return mapName(stall.map)
+export const stallPlace = (stall: Pick<Stall, 'map' | 'x' | 'z'>) => stallCoords(stall) ?? mapName(stall.map)
+
+/** Координати кота в основному світі ("583 657"), null — кіт в інстансі. */
+export const stallCoords = (stall: Pick<Stall, 'map' | 'x' | 'z'>) => {
+    if (stall.map !== 'gs01') return null
     return `${Math.round((stall.x + 4000) / 10)} ${Math.round((stall.z + 5500) / 10)}`
 }

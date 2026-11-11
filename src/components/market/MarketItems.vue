@@ -2,13 +2,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
+import FavoriteStar from '@/components/market/FavoriteStar.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
 import PriceLine from '@/components/market/PriceLine.vue';
+import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
+import { useMarketFavorites } from '@/composables/useMarketFavorites';
 import { getItemStats } from '@/market/api';
-import { formatPrice, roleName, stallPlace } from '@/market/format';
+import { formatPrice, roleName } from '@/market/format';
 import type { Good, ItemStats, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 15
@@ -22,8 +25,8 @@ interface Offer {
     owner: string
     /** вивіска кота / «Комісійний магазин» */
     title: string
-    /** координати кота, для магазину порожньо */
-    place: string
+    /** кіт (для координат), для магазину null */
+    stall: Stall | null
     item: Good
 }
 
@@ -42,7 +45,11 @@ const stalls = useLivePart<Stall>('stalls')
 const shops = useLivePart<Shop>('shops')
 const { itemName, searchIds } = useItemCatalog()
 
+const { favoriteIds } = useMarketFavorites()
+
 const side = ref<StallSide>('sell')
+/** показувати лише обрані предмети, навіть ті, яких зараз ніхто не пропонує */
+const onlyFavorites = ref(false)
 const search = ref('')
 const sort = ref<Sort>('name')
 const page = ref(1)
@@ -64,7 +71,7 @@ const offers = computed<Offer[]>(() => [
         roleid: stall.roleid,
         owner: roleName(stall.name, stall.roleid),
         title: stall.title || 'Без вивіски',
-        place: stallPlace(stall),
+        stall,
         item,
     }))),
     ...(shops.part.value?.list ?? []).flatMap(shop => shop.items.map(item => ({
@@ -72,7 +79,7 @@ const offers = computed<Offer[]>(() => [
         roleid: shop.roleid,
         owner: roleName(shop.name, shop.roleid),
         title: 'Комісійний магазин',
-        place: '',
+        stall: null,
         item,
     }))),
 ])
@@ -100,24 +107,31 @@ const groups = computed(() => {
 const filtered = computed(() => {
     const query = search.value.trim()
     let list = groups.value
+    if (onlyFavorites.value) {
+        const byId = new Map(groups.value.map(group => [group.item_id, group]))
+        list = favoriteIds.value.map(id => byId.get(id)
+            ?? { item_id: id, name: itemName(id), offers: [], best: Number.NaN, total: 0 })
+    }
     if (query) {
         const ids = searchIds(query)
         const lower = query.toLowerCase()
         list = list.filter(group => ids.has(group.item_id) || String(group.item_id) === query || group.name.toLowerCase().includes(lower))
     }
     list = [...list]
+    // предмети без пропозицій (лише в обраному) завжди в кінці
+    const absent = (a: ItemGroup, b: ItemGroup) => Number(!a.offers.length) - Number(!b.offers.length)
     switch (sort.value) {
-        case 'cheap': return list.sort((a, b) => a.best - b.best)
-        case 'expensive': return list.sort((a, b) => b.best - a.best)
+        case 'cheap': return list.sort((a, b) => absent(a, b) || a.best - b.best)
+        case 'expensive': return list.sort((a, b) => absent(a, b) || b.best - a.best)
         case 'offers': return list.sort((a, b) => b.offers.length - a.offers.length)
-        default: return list.sort((a, b) => a.name.localeCompare(b.name, 'uk'))
+        default: return list.sort((a, b) => absent(a, b) || a.name.localeCompare(b.name, 'uk'))
     }
 })
 
 const totalPages = computed(() => Math.ceil(filtered.value.length / PAGE_SIZE))
 const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
-watch([side, search, sort], () => {
+watch([side, search, sort, onlyFavorites], () => {
     page.value = 1
     openedId.value = null
 })
@@ -165,6 +179,16 @@ const retry = () => {
                 <button type="button" :class="{ active: side === 'sell' }" @click="side = 'sell'">Продають</button>
                 <button type="button" :class="{ active: side === 'buy' }" @click="side = 'buy'">Скуповують</button>
             </div>
+            <button
+                type="button"
+                class="fav-toggle"
+                :class="{ 'fav-toggle--active': onlyFavorites }"
+                :aria-pressed="onlyFavorites"
+                @click="onlyFavorites = !onlyFavorites"
+            >
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" /></svg>
+                Обране<span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
+            </button>
             <input v-model="search" type="search" class="m-search" placeholder="Назва або ID предмета" aria-label="Пошук предмета">
             <select v-model="sort" class="m-select" aria-label="Сортування">
                 <option value="name">За назвою</option>
@@ -183,30 +207,42 @@ const retry = () => {
             <template v-else>Завантаження...</template>
         </div>
         <div v-else-if="!visible.length" class="m-state">
-            {{ search.trim() ? 'Такого предмета зараз немає ні в котах, ні в комісійних магазинах' : 'Зараз немає жодної пропозиції' }}
+            <template v-if="onlyFavorites && !favoriteIds.length">
+                Обраних предметів ще немає. Натисніть зірочку біля предмета, щоб стежити за ним тут.
+            </template>
+            <template v-else>
+                {{ search.trim() ? 'Такого предмета зараз немає ні в котах, ні в комісійних магазинах' : 'Зараз немає жодної пропозиції' }}
+            </template>
         </div>
         <div v-else class="items">
             <div class="items__row items__row--head">
-                <p>Предмет</p>
+                <p class="items__head-name">Предмет</p>
                 <p class="items__price-head">{{ side === 'sell' ? 'Ціна від' : 'Ціна до' }}</p>
                 <p>Кількість</p>
                 <p>Пропозицій</p>
             </div>
             <div v-for="group of visible" :key="group.item_id" class="items__group" :class="{ 'items__group--open': openedId === group.item_id }">
-                <button type="button" class="items__row" :aria-expanded="openedId === group.item_id" @click="toggle(group.item_id)">
-                    <span class="items__name">
-                        <ItemIcon :id="group.item_id" />
-                        <span>{{ group.name }}</span>
-                    </span>
-                    <span class="m-price" data-label="Ціна:">
-                        <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(group.best) }}
-                    </span>
-                    <span data-label="Кількість:">{{ formatPrice(group.total) }}</span>
-                    <span data-label="Пропозицій:">{{ group.offers.length }}</span>
-                </button>
+                <div class="items__line">
+                    <FavoriteStar :id="group.item_id" :name="group.name" class="items__star" />
+                    <button type="button" class="items__row" :aria-expanded="openedId === group.item_id" @click="toggle(group.item_id)">
+                        <span class="items__name">
+                            <ItemIcon :id="group.item_id" />
+                            <span>{{ group.name }}</span>
+                        </span>
+                        <template v-if="group.offers.length">
+                            <span class="m-price" data-label="Ціна:">
+                                <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(group.best) }}
+                            </span>
+                            <span data-label="Кількість:">{{ formatPrice(group.total) }}</span>
+                            <span data-label="Пропозицій:">{{ group.offers.length }}</span>
+                        </template>
+                        <span v-else class="items__absent">{{ side === 'sell' ? 'Зараз ніхто не продає' : 'Зараз ніхто не скуповує' }}</span>
+                    </button>
+                </div>
 
                 <div v-if="openedId === group.item_id" class="items__details">
-                    <div class="offers">
+                    <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
+                    <div v-else class="offers">
                         <div v-for="offer of group.offers" :key="`${offer.source}-${offer.roleid}-${offer.item.pos}`" class="offers__row">
                             <div class="offers__stall">
                                 <button type="button" class="m-link" @click="emit('open-owner', offer.source, offer.roleid)">
@@ -214,7 +250,7 @@ const retry = () => {
                                 </button>
                                 <span class="m-muted">
                                     <span class="m-source" :class="`m-source--${offer.source}`">{{ offer.source === 'stalls' ? 'кіт' : 'комісійка' }}</span>
-                                    {{ offer.owner }}<template v-if="offer.place"> · {{ offer.place }}</template>
+                                    {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
                             </div>
                             <span class="offers__count">{{ formatPrice(offer.item.count) }} шт.</span>
@@ -254,6 +290,30 @@ const retry = () => {
 <style scoped lang="scss">
 .items {
     margin-top: 10px;
+
+    // зірочка ліворуч від рядка; у заголовку на її місці відступ
+    &__line {
+        position: relative;
+        display: flex;
+        align-items: center;
+
+        .items__row { flex: 1; min-width: 0; padding-left: 4px; }
+    }
+
+    &__star {
+        margin-left: 10px;
+    }
+
+    &__head-name {
+        padding-left: 42px;
+    }
+
+    &__absent {
+        grid-column: 2 / -1;
+        text-align: left;
+        color: rgba(248, 248, 248, 0.45);
+        font-size: 14px;
+    }
 
     &__row {
         display: grid;
@@ -343,12 +403,74 @@ const retry = () => {
             }
         }
 
+        &__line .items__row { padding-left: 14px; padding-right: 44px; }
+
+        &__star {
+            position: absolute;
+            top: 10px;
+            right: 8px;
+            margin: 0;
+            z-index: 1;
+        }
+
+        &__head-name { padding-left: 0; }
+
+        &__absent { grid-column: auto; }
+
         &__details {
             grid-template-columns: 1fr;
             gap: 24px;
             padding: 4px 14px 20px;
         }
     }
+}
+
+.fav-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid rgba(248, 248, 248, 0.1);
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.4);
+    color: rgba(248, 248, 248, 0.7);
+    font-family: "VollkornSC", sans-serif;
+    font-size: 16px;
+    transition: color 0.2s ease, border-color 0.2s ease;
+
+    svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linejoin: round;
+    }
+
+    &:hover { color: #f8f8f8; }
+
+    &--active {
+        border-color: rgba(251, 210, 152, 0.5);
+        color: #fbd298;
+
+        svg { fill: #fbd298; }
+    }
+
+    &__count {
+        min-width: 20px;
+        padding: 1px 6px;
+        border-radius: 99px;
+        background: rgba(251, 210, 152, 0.15);
+        color: #fbd298;
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        text-align: center;
+    }
+}
+
+.offers__none {
+    margin: 0;
+    font-family: "Candara", sans-serif;
+    font-size: 14px;
 }
 
 .offers {

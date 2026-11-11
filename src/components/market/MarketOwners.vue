@@ -3,10 +3,11 @@
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
-import { formatLeft, formatPrice, roleName, stallPlace } from '@/market/format';
+import { formatLeft, formatPrice, roleName } from '@/market/format';
 import type { Good, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 12
@@ -23,6 +24,8 @@ interface Card {
     roleid: number
     title: string
     subtitle: string
+    /** кіт: координати з кнопкою копіювання після subtitle */
+    stall?: Stall
     items: Good[]
 }
 
@@ -38,7 +41,8 @@ const cards = computed<Card[]>(() => (live.part.value?.list ?? []).map((owner) =
         return {
             roleid: stall.roleid,
             title: stall.title || 'Без вивіски',
-            subtitle: `${roleName(stall.name, stall.roleid)} · ${stallPlace(stall)}`,
+            subtitle: roleName(stall.name, stall.roleid),
+            stall,
             items: stall.items,
         }
     }
@@ -106,7 +110,7 @@ const noun = computed(() => props.kind === 'stalls'
             <article v-for="card of visible" :key="card.roleid" class="owner">
                 <header>
                     <h3 class="owner__title">{{ card.title }}</h3>
-                    <p class="owner__subtitle">{{ card.subtitle }}</p>
+                    <p class="owner__subtitle">{{ card.subtitle }}<template v-if="card.stall"> · <StallPlace :stall="card.stall" /></template></p>
                 </header>
                 <template v-for="{ side, label } of SIDES" :key="side">
                     <div v-if="itemsOf(card, side).length" class="owner__side">
