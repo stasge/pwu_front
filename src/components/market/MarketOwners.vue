@@ -202,7 +202,8 @@ const noun = computed(() => props.kind === 'stalls'
             &:last-child { border-bottom: none; }
 
             > .m-muted { text-align: right; }
-            > .m-price { justify-content: flex-end; }
+            // монетки в одну колонку, ціни починаються з одного місця
+            > .m-price { justify-content: flex-start; }
         }
     }
 
