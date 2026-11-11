@@ -11,7 +11,7 @@ import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketFavorites } from '@/composables/useMarketFavorites';
 import { getItemStats } from '@/market/api';
-import { formatPrice, roleName } from '@/market/format';
+import { amountClass, formatPrice, roleName } from '@/market/format';
 import type { Good, ItemStats, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 15
@@ -231,7 +231,7 @@ const retry = () => {
                         </span>
                         <template v-if="group.offers.length">
                             <span class="m-price" data-label="Ціна:">
-                                <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(group.best) }}
+                                <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(group.best)">{{ formatPrice(group.best) }}</span>
                             </span>
                             <span data-label="Кількість:">{{ formatPrice(group.total) }}</span>
                             <span data-label="Пропозицій:">{{ group.offers.length }}</span>
@@ -255,7 +255,7 @@ const retry = () => {
                             </div>
                             <span class="offers__count">{{ formatPrice(offer.item.count) }} шт.</span>
                             <span class="m-price">
-                                <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(offer.item.price) }}
+                                <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(offer.item.price)">{{ formatPrice(offer.item.price) }}</span>
                             </span>
                         </div>
                     </div>
@@ -268,11 +268,11 @@ const retry = () => {
                             <div class="history__figures">
                                 <p v-if="stats.sold_price != null">
                                     <span class="m-muted">Купують у середньому за</span>
-                                    <b>{{ formatPrice(stats.sold_price) }}</b>
+                                    <b :class="amountClass(stats.sold_price)">{{ formatPrice(stats.sold_price) }}</b>
                                 </p>
                                 <p v-if="stats.ask_price != null">
                                     <span class="m-muted">Просять у котах у середньому</span>
-                                    <b>{{ formatPrice(stats.ask_price) }}</b>
+                                    <b :class="amountClass(stats.ask_price)">{{ formatPrice(stats.ask_price) }}</b>
                                 </p>
                             </div>
                             <PriceLine :points="stats.daily" />

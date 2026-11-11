@@ -6,7 +6,7 @@ import ItemIcon from '@/components/market/ItemIcon.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
-import { formatLeft, formatPrice, roleName } from '@/market/format';
+import { amountClass, formatLeft, formatPrice, roleName } from '@/market/format';
 import type { Lot } from '@/market/types';
 
 const PAGE_SIZE = 20
@@ -87,10 +87,10 @@ watch(totalPages, (total) => {
                 <p class="m-table__main"><ItemIcon :id="lot.item_id" /><span>{{ itemName(lot.item_id) }}</span></p>
                 <p data-label="Кількість:">{{ formatPrice(lot.count) }}</p>
                 <p data-label="Поточна ставка:" class="m-price">
-                    <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(lot.bid) }}
+                    <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(lot.bid)">{{ formatPrice(lot.bid) }}</span>
                 </p>
                 <p data-label="Викуп:" class="m-price">
-                    <template v-if="lot.buyout"><img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(lot.buyout) }}</template>
+                    <template v-if="lot.buyout"><img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(lot.buyout)">{{ formatPrice(lot.buyout) }}</span></template>
                     <span v-else class="m-muted">—</span>
                 </p>
                 <p data-label="Продавець:" class="lots__seller">{{ roleName(lot.seller_name, lot.seller) }}</p>

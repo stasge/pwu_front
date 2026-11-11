@@ -5,7 +5,7 @@ import MarketBars, { type Bar } from '@/components/market/MarketBars.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketStats } from '@/composables/useMarketStats';
-import { formatCompact, formatDay, formatPrice, formatTime } from '@/market/format';
+import { amountClass, formatCompact, formatDay, formatPrice, formatTime } from '@/market/format';
 import type { Fill } from '@/market/types';
 
 const live = useLivePart<Fill>('exchange')
@@ -38,7 +38,7 @@ const lastRate = computed(() => {
             <template v-else>
                 <p v-if="lastRate" class="exchange__last">
                     <span class="m-muted">Останній курс ({{ formatDay(lastRate.day) }})</span>
-                    <b class="m-price"><img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(lastRate.avg_price) }}</b>
+                    <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span :class="amountClass(lastRate.avg_price)">{{ formatPrice(lastRate.avg_price) }}</span></b>
                 </p>
                 <MarketBars :bars="rateBars" :label-every="5" :format-value="formatCompact" />
             </template>
@@ -67,7 +67,7 @@ const lastRate = computed(() => {
                 <div v-for="(fill, index) of live.part.value.list" :key="`${fill.at}-${index}`" class="m-table__row">
                     <p class="m-table__main">{{ formatTime(fill.at) }}</p>
                     <p data-label="Золота:">{{ formatPrice(fill.volume) }}</p>
-                    <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/images/gold-coin.png" alt="">{{ formatPrice(fill.price) }}</p>
+                    <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span :class="amountClass(fill.price)">{{ formatPrice(fill.price) }}</span></p>
                     <p data-label="Сума:" :title="formatPrice(fill.price * fill.volume)">{{ formatCompact(fill.price * fill.volume) }}</p>
                 </div>
             </div>

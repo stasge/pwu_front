@@ -157,6 +157,16 @@
         color: var(--m-muted);
     }
 
+    // Кольори сум монет, як у грі (кольори зняті зі скріншотів гри)
+    .m-amount {
+        color: #f8f8f8;
+
+        // подвійний клас — сильніше за scoped-кольори компонентів (напр. .history__figures b)
+        &.m-amount--1m { color: #f0c848; }
+        &.m-amount--10m { color: #f05a0a; }
+        &.m-amount--100m { color: #5ed83c; }
+    }
+
     .m-toolbar__sync {
         margin-left: auto;
     }

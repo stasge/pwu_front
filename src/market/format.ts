@@ -9,6 +9,17 @@ export const formatPrice = (value: number) => priceFormat.format(value)
 /** 1250000 → "1,3 млн" */
 export const formatCompact = (value: number) => compactFormat.format(value)
 
+/**
+ * Колір суми монет, як у грі: до 1 млн білий, до 10 млн золотистий,
+ * до 100 млн темно-помаранчевий, від 100 млн салатовий (класи в market.scss).
+ */
+export const amountClass = (value: number) => {
+    if (value >= 100_000_000) return 'm-amount m-amount--100m'
+    if (value >= 10_000_000) return 'm-amount m-amount--10m'
+    if (value >= 1_000_000) return 'm-amount m-amount--1m'
+    return 'm-amount'
+}
+
 /** "2026-11-05" → "05.11" */
 export const formatDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}`
 

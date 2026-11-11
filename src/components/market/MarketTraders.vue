@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useMarketStats } from '@/composables/useMarketStats';
-import { formatPrice, roleName } from '@/market/format';
+import { amountClass, formatPrice, roleName } from '@/market/format';
 import medal1 from '@/assets/images/leaderboard-1st.svg';
 import medal2 from '@/assets/images/leaderboard-2nd.svg';
 import medal3 from '@/assets/images/leaderboard-3rd.svg';
@@ -54,7 +54,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
                 <p class="rating__name">{{ roleName(trader.name, trader.roleid) }}</p>
                 <p data-label="Продано, шт.:">{{ formatPrice(trader.items) }}</p>
                 <p data-label="Заробив монет:" class="m-price">
-                    <img src="@/assets/icons/coins-icon.png" alt="">{{ formatPrice(trader.gold) }}
+                    <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(trader.gold)">{{ formatPrice(trader.gold) }}</span>
                 </p>
                 <p data-label="Частка обігу:" class="rating__share">
                     <span class="rating__bar" aria-hidden="true"><i :style="{ width: `${trader.bar}%` }" /></span>
