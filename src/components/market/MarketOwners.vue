@@ -181,20 +181,28 @@ const noun = computed(() => props.kind === 'stalls'
         align-items: flex-start;
         gap: 6px;
 
+        // Спільні колонки на весь список (subgrid), щоб кількість і ціни стояли рівно праворуч;
+        // мінімальна ширина однакова для «Продає» і «Скуповує» в одній картці
         ul {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr) minmax(44px, auto) minmax(96px, auto);
+            column-gap: 10px;
             width: 100%;
             list-style: none;
         }
 
         li {
             display: grid;
-            grid-template-columns: auto minmax(0, 1fr) auto auto;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
             align-items: center;
-            gap: 10px;
             padding: 6px 0;
             border-bottom: 1px solid rgba(248, 248, 248, 0.06);
 
             &:last-child { border-bottom: none; }
+
+            > .m-muted { text-align: right; }
+            > .m-price { justify-content: flex-end; }
         }
     }
 
