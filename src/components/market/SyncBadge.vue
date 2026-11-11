@@ -1,4 +1,4 @@
-<!-- Свіжість живого списку: «Оновлено N с тому» або попередження, що синхронізація зупинилась. -->
+<!-- Свіжість живого списку: відлік до наступного оновлення або попередження, що синхронізація зупинилась. -->
 <script setup lang="ts">
 import { computed } from 'vue';
 
@@ -6,6 +6,8 @@ const props = defineProps<{
     /** вік даних у секундах, null — даних ще немає */
     age: number | null
     stale: boolean
+    /** секунд до наступного оновлення */
+    nextIn: number
     /** не вдалося оновити дані з сайту */
     error?: boolean
 }>()
@@ -16,15 +18,14 @@ const text = computed(() => {
         const since = new Date(Date.now() - props.age * 1000).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })
         return `Дані застарілі: синхронізація зупинилась о ${since}`
     }
-    const s = Math.round(props.age)
-    return s < 5 ? 'Оновлено щойно' : `Оновлено ${s} с тому`
+    return props.nextIn > 0 ? `Оновлення через ${props.nextIn} с` : 'Оновлюється…'
 })
 </script>
 <template>
-    <p class="sync" :class="{ 'sync--warn': stale || age == null || error }" role="status">
+    <p class="sync" :class="{ 'sync--warn': stale || age == null || error }" role="status" aria-live="off">
         <i />
-        <span>{{ text }}</span>
-        <span v-if="error && !stale" class="sync__error">· не вдалося оновити</span>
+        <span class="sync__text">{{ text }}</span>
+        <span v-if="error && !stale">· не вдалося оновити</span>
     </p>
 </template>
 <style scoped lang="scss">
@@ -37,6 +38,7 @@ const text = computed(() => {
     font-size: 13px;
     color: rgba(248, 248, 248, 0.6);
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 
     i {
         flex-shrink: 0;
@@ -44,6 +46,11 @@ const text = computed(() => {
         height: 8px;
         border-radius: 50%;
         background: #aee961;
+    }
+
+    // відлік змінює ширину тексту щосекунди — фіксуємо мінімальну, щоб сусіди не стрибали
+    &__text {
+        min-width: 15ch;
     }
 
     &--warn {

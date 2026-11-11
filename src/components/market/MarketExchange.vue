@@ -47,7 +47,7 @@ const lastRate = computed(() => {
         <section class="m-panel">
             <div class="exchange__head">
                 <h2 class="m-panel__title">Останні угоди</h2>
-                <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :error="live.error.value" />
+                <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" />
             </div>
             <div v-if="!live.part.value" class="m-state">
                 <template v-if="live.error.value">
@@ -61,7 +61,7 @@ const lastRate = computed(() => {
                 <div class="m-table__row m-table__row--head">
                     <p>Час</p>
                     <p>Золота</p>
-                    <p>Ціна за 1 золото</p>
+                    <p class="m-table__price">Ціна за 1 золото</p>
                     <p>Сума</p>
                 </div>
                 <div v-for="(fill, index) of live.part.value.list" :key="`${fill.at}-${index}`" class="m-table__row">

@@ -43,7 +43,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
                 <p>№</p>
                 <p>Торговець</p>
                 <p>Продано, шт.</p>
-                <p>Заробив монет</p>
+                <p class="rating__gold-head">Заробив монет</p>
                 <p>Частка обігу</p>
             </div>
             <div v-for="(trader, index) of traders" :key="trader.roleid" class="rating__row" :class="{ 'rating__row--top': index < 3 }">
@@ -89,7 +89,8 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
             white-space: nowrap;
         }
 
-        > .m-price { justify-content: flex-end; }
+        > .m-price { justify-content: flex-start; }
+        .rating__gold-head { text-align: left; }
 
         &--head {
             min-height: 44px;

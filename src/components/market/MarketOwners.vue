@@ -89,7 +89,7 @@ const noun = computed(() => props.kind === 'stalls'
                 <button type="button" class="m-link" @click="emit('update:focusRoleid', null)">Показати всіх</button>
             </template>
             <input v-else v-model="search" type="search" class="m-search" :placeholder="noun.placeholder" aria-label="Пошук">
-            <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :error="live.error.value" class="m-toolbar__sync" />
+            <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" class="m-toolbar__sync" />
         </div>
 
         <div v-if="!live.part.value" class="m-state">

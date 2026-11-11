@@ -61,7 +61,8 @@
 
     .m-select {
         height: 40px;
-        padding: 0 10px;
+        // справа більший відступ, щоб стрілка не впиралась у край
+        padding: 0 14px 0 12px;
         border: 1px solid var(--m-line);
         border-radius: 5px;
         outline: none;
@@ -203,8 +204,9 @@
                 white-space: nowrap;
             }
 
-            > .m-price { justify-content: flex-end; }
-            > :first-child { text-align: left; }
+            > .m-price { justify-content: flex-start; }
+            > :first-child,
+            > .m-table__price { text-align: left; }
 
             &--head {
                 min-height: 44px;

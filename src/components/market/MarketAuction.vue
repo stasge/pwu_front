@@ -61,7 +61,7 @@ watch(totalPages, (total) => {
                 <option value="expensive">Спочатку дорожчі</option>
                 <option value="name">За назвою</option>
             </select>
-            <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :error="live.error.value" class="m-toolbar__sync" />
+            <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" class="m-toolbar__sync" />
         </div>
 
         <div v-if="!live.part.value" class="m-state">
@@ -78,8 +78,8 @@ watch(totalPages, (total) => {
             <div class="m-table__row m-table__row--head">
                 <p>Предмет</p>
                 <p>Кількість</p>
-                <p>Поточна ставка</p>
-                <p>Викуп</p>
+                <p class="m-table__price">Поточна ставка</p>
+                <p class="m-table__price">Викуп</p>
                 <p>Продавець</p>
                 <p>Залишилось</p>
             </div>

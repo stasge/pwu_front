@@ -172,7 +172,7 @@ const retry = () => {
                 <option value="expensive">Спочатку дорожчі</option>
                 <option value="offers">Більше пропозицій</option>
             </select>
-            <SyncBadge v-if="loaded" :age="age" :stale="stale" :error="stalls.error.value || shops.error.value" class="m-toolbar__sync" />
+            <SyncBadge v-if="loaded" :age="age" :stale="stale" :next-in="Math.max(stalls.nextIn.value, shops.nextIn.value)" :error="stalls.error.value || shops.error.value" class="m-toolbar__sync" />
         </div>
 
         <div v-if="!loaded" class="m-state">
@@ -188,7 +188,7 @@ const retry = () => {
         <div v-else class="items">
             <div class="items__row items__row--head">
                 <p>Предмет</p>
-                <p>{{ side === 'sell' ? 'Ціна від' : 'Ціна до' }}</p>
+                <p class="items__price-head">{{ side === 'sell' ? 'Ціна від' : 'Ціна до' }}</p>
                 <p>Кількість</p>
                 <p>Пропозицій</p>
             </div>
@@ -273,7 +273,9 @@ const retry = () => {
         font-variant-numeric: tabular-nums;
 
         > :first-child { text-align: left; }
-        > .m-price { justify-content: flex-end; }
+        // ціни вирівняні ліворуч, щоб розряди стояли одне під одним
+        > .m-price { justify-content: flex-start; }
+        .items__price-head { text-align: left; }
 
         &--head {
             min-height: 44px;
