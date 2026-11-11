@@ -462,13 +462,13 @@ const retry = () => {
         min-width: 20px;
         height: 20px;
         padding: 0 6px;
-        line-height: 1;
         border-radius: 99px;
         background: rgba(251, 210, 152, 0.15);
         color: #fbd298;
         font-family: "Candara", sans-serif;
         font-size: 12px;
         text-align: center;
+        line-height: 99%;
     }
 }
 
