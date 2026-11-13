@@ -64,18 +64,19 @@ const items = computed(() => {
                     @click="$emit('pick', item.name)"
                 >
                     <span class="top-card__place" :aria-label="`${item.place} місце`">{{ item.place }}</span>
-                    <span class="top-card__icon"><ItemIcon :id="item.item_id" :size="36" /></span>
+                    <span class="top-card__icon"><ItemIcon :id="item.item_id" :size="28" /></span>
                     <span class="top-card__body">
                         <span class="top-card__name">{{ item.name }}</span>
-                        <span class="top-card__price m-price">
-                            <img src="@/assets/icons/coins-icon.png" alt="">
-                            <span :class="amountClass(item.avg_price)">{{ formatPrice(item.avg_price) }}</span>
-                        </span>
-                        <span class="top-card__sales">
-                            <span class="top-card__bar" aria-hidden="true"><i :style="{ width: `${item.share}%` }" /></span>
+                        <span class="top-card__line">
+                            <span class="top-card__price m-price">
+                                <img src="@/assets/icons/coins-icon.png" alt="">
+                                <span :class="amountClass(item.avg_price)">{{ formatPrice(item.avg_price) }}</span>
+                            </span>
                             <span class="top-card__sold">{{ formatPrice(item.sold) }} шт.</span>
                         </span>
                     </span>
+                    <!-- продажі відносно лідера — тонка смужка по нижньому краю картки -->
+                    <span class="top-card__bar" aria-hidden="true"><i :style="{ width: `${item.share}%` }" /></span>
                 </button>
             </li>
         </ol>
@@ -166,10 +167,10 @@ const items = computed(() => {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
     height: 100%;
-    padding: 12px 14px 12px 12px;
+    padding: 7px 12px 9px 10px;
     overflow: hidden;
     border: 1px solid rgba(248, 248, 248, 0.08);
     border-radius: 8px;
@@ -209,10 +210,10 @@ const items = computed(() => {
 
     &__place {
         flex-shrink: 0;
-        width: 22px;
+        width: 18px;
         color: var(--accent);
         font-family: "VollkornSC", sans-serif;
-        font-size: 24px;
+        font-size: 20px;
         line-height: 1;
         text-align: center;
     }
@@ -220,57 +221,57 @@ const items = computed(() => {
     &__icon {
         flex-shrink: 0;
         display: flex;
-        padding: 2px;
+        padding: 1px;
         border: 1px solid rgba(251, 210, 152, 0.2);
-        border-radius: 6px;
+        border-radius: 5px;
         background: rgba(0, 0, 0, 0.35);
     }
 
     &__body {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 2px;
         flex: 1;
         min-width: 0;
         font-family: "Candara", sans-serif;
     }
 
-    // назва до двох рядків, далі три крапки
+    // назва в один рядок (повна — у підказці при наведенні)
     &__name {
-        display: -webkit-box;
         overflow: hidden;
         font-size: 14px;
-        line-height: 1.2;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow-wrap: anywhere;
+        line-height: 1.25;
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
 
-    &__price {
-        font-size: 14px;
-
-        img { width: 14px; height: 14px; }
-    }
-
-    // смужка продажів відносно лідера і кількість поруч
-    &__sales {
+    // ціна ліворуч, скільки продано — праворуч
+    &__line {
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 8px;
     }
 
+    &__price {
+        font-size: 13px;
+
+        img { width: 13px; height: 13px; }
+    }
+
+    // продажі відносно лідера — тонка смужка по нижньому краю картки
     &__bar {
-        flex: 1;
-        height: 3px;
-        overflow: hidden;
-        border-radius: 2px;
-        background: rgba(248, 248, 248, 0.08);
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 2px;
+        background: rgba(248, 248, 248, 0.05);
 
         i {
             display: block;
             height: 100%;
-            border-radius: 2px;
-            background: linear-gradient(90deg, rgba(251, 210, 152, 0.5), #fbd298);
+            background: linear-gradient(90deg, rgba(251, 210, 152, 0.35), #fbd298);
         }
     }
 
