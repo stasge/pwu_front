@@ -327,18 +327,6 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         position: relative;
         align-self: stretch;
         max-width: 100%;
-
-        // лінія під усім меню (на обгортці, щоб не їхала разом із прокруткою)
-        &::before {
-            content: "";
-            position: absolute;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            height: 1px;
-            background: linear-gradient(90deg, rgba(251, 210, 152, 0) 0%, rgba(251, 210, 152, 0.25) 15%, rgba(251, 210, 152, 0.25) 85%, rgba(251, 210, 152, 0) 100%);
-            pointer-events: none;
-        }
     }
 
     &__tabs {
@@ -347,6 +335,10 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         gap: 2px;
         overflow-x: auto;
         scrollbar-width: none;
+
+        // лінія під усім меню — фоном самої смуги вкладок: фон прокручуваного блока стоїть на місці,
+        // а нижній край у нього той самий, що й у золотої смужки (bottom: 0), тож вони збігаються до пікселя
+        background: linear-gradient(90deg, rgba(251, 210, 152, 0) 0%, rgba(251, 210, 152, 0.25) 15%, rgba(251, 210, 152, 0.25) 85%, rgba(251, 210, 152, 0) 100%) left bottom / 100% 1px no-repeat;
 
         &::-webkit-scrollbar { display: none; }
 
