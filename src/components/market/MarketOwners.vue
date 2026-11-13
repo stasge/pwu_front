@@ -181,7 +181,7 @@ const noun = computed(() => props.kind === 'stalls'
                             <li v-for="item of itemsOf(card, side)" :key="item.pos">
                                 <ItemIcon :id="item.item_id" :size="24" />
                                 <span class="owner__item">{{ itemName(item.item_id) }}</span>
-                                <span class="m-muted">×{{ formatPrice(item.count) }}</span>
+                                <span class="m-muted m-num">×{{ formatPrice(item.count) }}</span>
                                 <span class="m-price">
                                     <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(item.price)">{{ formatPrice(item.price) }}</span>
                                 </span>
@@ -199,7 +199,7 @@ const noun = computed(() => props.kind === 'stalls'
             </article>
         </div>
 
-        <p v-if="filtered.length" class="m-count">
+        <p v-if="filtered.length" class="m-count m-num">
             Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
         </p>
         <p v-if="live.part.value?.more" class="m-note">Показано лише перші 500.</p>

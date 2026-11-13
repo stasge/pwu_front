@@ -186,4 +186,11 @@ const activePoint = computed(() => active.value == null ? null : {
         margin-top: 6px;
     }
 }
+
+// числа на осях і в підказці — VollkornSC, як і решта чисел ринку
+.price-line__scale,
+.price-line__days,
+.price-line__tooltip {
+    font-family: "VollkornSC", sans-serif;
+}
 </style>

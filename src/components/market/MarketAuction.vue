@@ -110,7 +110,7 @@ watch(totalPages, (total) => {
             </div>
         </div>
 
-        <p v-if="filtered.length" class="m-count">
+        <p v-if="filtered.length" class="m-count m-num">
             Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
         </p>
         <Pagination v-model:page="page" :total-pages="totalPages" class="m-pagination" />

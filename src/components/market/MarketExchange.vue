@@ -88,7 +88,7 @@ const lastRate = computed(() => {
                     </p>
                 </div>
                 <div v-for="(fill, index) of fills" :key="`${fill.at}-${index}`" class="m-table__row">
-                    <p class="m-table__main">{{ formatTime(fill.at) }}</p>
+                    <p class="m-table__main m-num">{{ formatTime(fill.at) }}</p>
                     <p data-label="Золота:">{{ formatPrice(fill.volume) }}</p>
                     <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span :class="amountClass(fill.price)">{{ formatPrice(fill.price) }}</span></p>
                     <p data-label="Сума:" :title="formatPrice(fill.price * fill.volume)">{{ formatCompact(fill.price * fill.volume) }}</p>

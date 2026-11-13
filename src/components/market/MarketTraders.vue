@@ -71,7 +71,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
                 </p>
             </div>
             <div v-for="trader of traders" :key="trader.roleid" class="rating__row" :class="{ 'rating__row--top': trader.place <= 3 }">
-                <p class="rating__place">
+                <p class="rating__place m-num">
                     <img v-if="trader.place <= 3" :src="MEDALS[trader.place - 1]" :alt="`${trader.place} місце`">
                     <template v-else>{{ trader.place }}</template>
                 </p>

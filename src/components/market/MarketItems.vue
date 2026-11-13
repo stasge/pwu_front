@@ -272,7 +272,7 @@ const retry = () => {
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
                             </div>
-                            <span class="offers__count">{{ formatPrice(offer.item.count) }} шт.</span>
+                            <span class="offers__count m-num">{{ formatPrice(offer.item.count) }} шт.</span>
                             <span class="m-price">
                                 <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(offer.item.price)">{{ formatPrice(offer.item.price) }}</span>
                             </span>
@@ -291,7 +291,7 @@ const retry = () => {
                         <MarketLoader v-if="statsLoading" text="Завантажуємо історію цін..." compact />
                         <p v-else-if="statsError" class="m-muted">Не вдалося завантажити історію цін.</p>
                         <template v-else-if="stats?.daily.length">
-                            <div class="history__figures">
+                            <div class="history__figures m-num-b">
                                 <p v-if="stats.sold_price != null">
                                     <span class="m-muted">Купують у середньому за</span>
                                     <b :class="amountClass(stats.sold_price)">{{ formatPrice(stats.sold_price) }}</b>
@@ -309,7 +309,7 @@ const retry = () => {
             </div>
         </div>
 
-        <p v-if="filtered.length" class="m-count">
+        <p v-if="filtered.length" class="m-count m-num">
             Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
         </p>
         <p v-if="cut" class="m-note">Показано лише перші 500 котів і 500 магазинів.</p>
