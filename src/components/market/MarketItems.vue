@@ -36,10 +36,23 @@ interface Offer {
     item: Good
 }
 
+/** Пропозиції одного власника (кіт або комісійка) на один предмет, зведені в рядок: кількість сумується, ціна — від і до. */
+interface OwnerOffer {
+    source: Source
+    roleid: number
+    owner: string
+    title: string
+    stall: Stall | null
+    count: number
+    minPrice: number
+    maxPrice: number
+}
+
 interface ItemGroup {
     item_id: number
     name: string
-    offers: Offer[]
+    /** по рядку на кожного власника в кожному джерелі */
+    offers: OwnerOffer[]
     /** найкраща для гравця ціна: мінімальна на продажу, максимальна на скупці */
     best: number
     total: number
@@ -106,12 +119,30 @@ const groups = computed(() => {
             group = { item_id: item.item_id, name: itemName(item.item_id), offers: [], best: item.price, total: 0 }
             byItem.set(item.item_id, group)
         }
-        group.offers.push(offer)
+        // кілька позицій одного предмета в того самого власника — один рядок
+        let owned = group.offers.find(o => o.source === offer.source && o.roleid === offer.roleid)
+        if (!owned) {
+            owned = {
+                source: offer.source,
+                roleid: offer.roleid,
+                owner: offer.owner,
+                title: offer.title,
+                stall: offer.stall,
+                count: 0,
+                minPrice: item.price,
+                maxPrice: item.price,
+            }
+            group.offers.push(owned)
+        }
+        owned.count += item.count
+        owned.minPrice = Math.min(owned.minPrice, item.price)
+        owned.maxPrice = Math.max(owned.maxPrice, item.price)
         group.total += item.count
         group.best = side.value === 'sell' ? Math.min(group.best, item.price) : Math.max(group.best, item.price)
     }
     for (const group of byItem.values()) {
-        group.offers.sort((a, b) => side.value === 'sell' ? a.item.price - b.item.price : b.item.price - a.item.price)
+        // продаж — від найдешевшого, скупка — від найдорожчого
+        group.offers.sort((a, b) => side.value === 'sell' ? a.minPrice - b.minPrice : b.maxPrice - a.maxPrice)
     }
     return [...byItem.values()]
 })
@@ -262,7 +293,7 @@ const retry = () => {
                 <div v-if="openedId === group.item_id" class="items__details">
                     <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
                     <div v-else class="offers">
-                        <div v-for="offer of shownOffers(group)" :key="`${offer.source}-${offer.roleid}-${offer.item.pos}`" class="offers__row">
+                        <div v-for="offer of shownOffers(group)" :key="`${offer.source}-${offer.roleid}`" class="offers__row">
                             <div class="offers__stall">
                                 <button type="button" class="m-link" @click="emit('open-owner', offer.source, offer.roleid)">
                                     {{ offer.title }}
@@ -272,9 +303,14 @@ const retry = () => {
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
                             </div>
-                            <span class="offers__count">{{ formatPrice(offer.item.count) }} шт.</span>
+                            <span class="offers__count">{{ formatPrice(offer.count) }} шт.</span>
                             <span class="m-price">
-                                <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(offer.item.price)">{{ formatPrice(offer.item.price) }}</span>
+                                <img src="@/assets/icons/coins-icon.png" alt="">
+                                <span :class="amountClass(offer.minPrice)">{{ formatPrice(offer.minPrice) }}</span>
+                                <template v-if="offer.maxPrice !== offer.minPrice">
+                                    <span class="offers__dash">–</span>
+                                    <span :class="amountClass(offer.maxPrice)">{{ formatPrice(offer.maxPrice) }}</span>
+                                </template>
                             </span>
                         </div>
                         <MoreButton
@@ -555,6 +591,10 @@ const retry = () => {
 
     &__sep {
         margin: 0 4px;
+    }
+
+    &__dash {
+        color: rgba(248, 248, 248, 0.45);
     }
 
     &__row {
