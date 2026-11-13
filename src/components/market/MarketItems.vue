@@ -268,7 +268,7 @@ const retry = () => {
                                     {{ offer.title }}
                                 </button>
                                 <span class="m-muted">
-                                    <SourceIcon :source="offer.source" :size="16" class="offers__source" />
+                                    <SourceIcon :source="offer.source" :size="16" with-label class="offers__source" /><span class="offers__sep">·</span>
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
                             </div>
@@ -550,8 +550,11 @@ const retry = () => {
     }
 
     &__source {
-        margin-right: 4px;
         transform: translateY(-1px);
+    }
+
+    &__sep {
+        margin: 0 4px;
     }
 
     &__row {

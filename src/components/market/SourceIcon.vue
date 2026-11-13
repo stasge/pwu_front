@@ -2,7 +2,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-const props = withDefaults(defineProps<{ source: 'stalls' | 'shops'; size?: number }>(), { size: 18 })
+const props = withDefaults(defineProps<{
+    source: 'stalls' | 'shops'
+    size?: number
+    /** підпис поруч з іконкою: «Кіт» / «Комісійка» */
+    withLabel?: boolean
+}>(), { size: 18, withLabel: false })
+
+const label = computed(() => props.source === 'stalls' ? 'Кіт' : 'Комісійка')
 
 const title = computed(() => props.source === 'stalls' ? 'Кіт' : 'Комісійний магазин')
 </script>
@@ -20,6 +27,7 @@ const title = computed(() => props.source === 'stalls' ? 'Кіт' : 'Коміс�
             <path class="fill" d="M3 4h18l1 5.2a2.6 2.6 0 0 1-5 .6 2.6 2.6 0 0 1-5 0 2.6 2.6 0 0 1-5 0 2.6 2.6 0 0 1-5-.6z" />
             <path class="fill" d="M4.5 12.3a4 4 0 0 0 2.5.4 4.6 4.6 0 0 0 5 0 4.6 4.6 0 0 0 5 0 4 4 0 0 0 2.5-.4V20h-5v-4.5h-5V20h-5z" />
         </svg>
+        <span v-if="withLabel" class="source__label" aria-hidden="true">{{ label }}</span>
     </span>
 </template>
 <style scoped lang="scss">
@@ -28,7 +36,14 @@ const title = computed(() => props.source === 'stalls' ? 'Кіт' : 'Коміс�
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    gap: 4px;
     vertical-align: middle;
+
+    &__label {
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        line-height: normal;
+    }
 
     .fill { fill: currentColor; }
     .eye { fill: #141414; }
