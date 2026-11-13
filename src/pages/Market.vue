@@ -39,7 +39,19 @@ const setTab = (id: Tab) => router.replace({ query: id === 'items' ? {} : { tab:
 
 // На телефоні вкладки гортаються вбік: активна завжди має бути на екрані
 const tabsRef = ref<HTMLElement | null>(null)
+/** золота смужка під активною вкладкою: позиція й ширина в пікселях смуги вкладок */
+const ink = ref({ left: 0, width: 0, ready: false })
+const placeInk = () => {
+    const active = tabsRef.value?.querySelector<HTMLElement>('.active')
+    if (!active) return
+    const first = !ink.value.ready
+    ink.value = { left: active.offsetLeft, width: active.offsetWidth, ready: ink.value.ready }
+    // уперше ставимо без анімації, щоб смужка не виїжджала від лівого краю; далі — переїжджає
+    // (setTimeout, а не requestAnimationFrame: у фоновій вкладці rAF не викликається і смужка лишилась би невидимою)
+    if (first) setTimeout(() => { ink.value.ready = true }, 50)
+}
 const revealTab = () => nextTick(() => {
+    placeInk()
     const active = tabsRef.value?.querySelector<HTMLElement>('.active')
     const box = tabsRef.value
     if (!active || !box) return
@@ -48,7 +60,13 @@ const revealTab = () => nextTick(() => {
     box.scrollLeft += a.left - b.left - (b.width - a.width) / 2
 })
 watch(tab, revealTab)
-onMounted(revealTab)
+onMounted(() => {
+    revealTab()
+    // шрифт VollkornSC може довантажитись пізніше і змінити ширину вкладок
+    document.fonts?.ready.then(placeInk)
+    window.addEventListener('resize', placeInk)
+})
+onBeforeUnmount(() => window.removeEventListener('resize', placeInk))
 
 const tabsHint = useScrollHint(tabsRef)
 const scrollTabs = (direction: 1 | -1) => {
@@ -133,7 +151,7 @@ const summary = computed(() => status.value && [
 
             <!-- На телефоні вкладки гортаються: стрілка з тінню праворуч показує, що там є ще -->
             <div class="market__tabs-wrap" :class="{ 'can-right': tabsHint.canRight.value }">
-                <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
+                <div ref="tabsRef" class="market__tabs" role="tablist">
                     <button
                         v-for="t of TABS"
                         :key="t.id"
@@ -143,6 +161,12 @@ const summary = computed(() => status.value && [
                         :class="{ active: tab === t.id }"
                         @click="setTab(t.id)"
                     >{{ t.label }}</button>
+                    <span
+                        class="market__tabs-ink"
+                        :class="{ 'market__tabs-ink--ready': ink.ready }"
+                        :style="{ transform: `translateX(${ink.left}px)`, width: `${ink.width}px` }"
+                        aria-hidden="true"
+                    />
                 </div>
                 <button type="button" class="market__tabs-arrow market__tabs-arrow--right" tabindex="-1" aria-hidden="true" @click="scrollTabs(1)">
                     <svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" /></svg>
@@ -297,28 +321,121 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
     }
 
 
-    // Обгортка вкладок: тіні й стрілки по краях, коли є що гортати (лише телефон)
+    // Меню вкладок: без підкладки — тонка лінія на всю ширину, золотий градієнт
+    // на активній вкладці й золота смужка з ромбом, що переїжджає під неї
     &__tabs-wrap {
         position: relative;
+        align-self: stretch;
         max-width: 100%;
 
-        @media (max-width: 767px) {
-            align-self: stretch;
+        // лінія під усім меню (на обгортці, щоб не їхала разом із прокруткою)
+        &::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(251, 210, 152, 0) 0%, rgba(251, 210, 152, 0.25) 15%, rgba(251, 210, 152, 0.25) 85%, rgba(251, 210, 152, 0) 100%);
+            pointer-events: none;
         }
     }
 
+    &__tabs {
+        position: relative;
+        display: flex;
+        gap: 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar { display: none; }
+
+
+        // по центру, коли влазить; якщо ні — гортається від першої вкладки (justify-content: center обрізав би ліві)
+        > button:first-child { margin-left: auto; }
+        > button:last-of-type { margin-right: auto; }
+
+        button {
+            position: relative;
+            flex-shrink: 0;
+            padding: 10px 16px 16px;
+            border: none;
+            background: none;
+            color: rgba(248, 248, 248, 0.5);
+            font-family: "VollkornSC", sans-serif;
+            font-size: 18px;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            transition: color 0.2s ease;
+
+            &:hover { color: rgba(248, 248, 248, 0.9); }
+
+            &.active {
+                background: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+
+            &:focus-visible {
+                outline: 2px solid rgba(251, 210, 152, 0.6);
+                outline-offset: -4px;
+                border-radius: 4px;
+            }
+
+            @media (max-width: 767px) {
+                padding: 8px 12px 14px;
+                font-size: 16px;
+            }
+        }
+    }
+
+    &__tabs-ink {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(90deg, rgba(251, 210, 152, 0) 0%, #fbd298 25%, #fadfae 50%, #fbd298 75%, rgba(251, 210, 152, 0) 100%);
+        box-shadow: 0 0 10px rgba(251, 210, 152, 0.55);
+        pointer-events: none;
+        opacity: 0;
+
+        // ромб посередині смужки
+        &::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 7px;
+            height: 7px;
+            background: #fbd298;
+            box-shadow: 0 0 8px rgba(251, 210, 152, 0.8);
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+
+        &--ready {
+            opacity: 1;
+            transition: transform 0.3s ease, width 0.3s ease;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            transition: none !important;
+        }
+    }
+
+    // Стрілка праворуч, коли меню не вміщається і є що гортати
     &__tabs-arrow {
         position: absolute;
         top: 0;
-        bottom: 0;
+        bottom: 1px;
         z-index: 2;
         display: none;
-        width: 36px;
+        width: 40px;
         padding: 0;
         border: none;
         color: #fbd298;
 
-        // SVG-шеврон замість символу ‹ › — рівно по центру висоти смуги
         svg {
             display: block;
             fill: none;
@@ -331,45 +448,14 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         &--right {
             right: 0;
             justify-content: flex-end;
-            padding-right: 6px;
-            border-radius: 0 5px 5px 0;
-            background: linear-gradient(270deg, rgba(26, 26, 26, 1) 35%, rgba(26, 26, 26, 0));
+            padding-right: 4px;
+            background: linear-gradient(270deg, #0a0a0a 40%, rgba(10, 10, 10, 0));
         }
 
-        @media (max-width: 767px) {
-            .can-right &--right {
-                display: flex;
-                align-items: center;
-                animation: tabs-hint 1.6s ease-in-out 2;
-            }
-        }
-    }
-
-    &__tabs {
-        flex-wrap: wrap;
-        justify-content: center;
-        max-width: 100%;
-        background: rgba(26, 26, 26, 0.9);
-
-        @media (max-width: 767px) {
-            flex-wrap: nowrap;
-            justify-content: flex-start;
-            overflow-x: auto;
-            scrollbar-width: none;
-        }
-
-        &::-webkit-scrollbar { display: none; }
-
-        button {
-            flex-shrink: 0;
-            padding: 0 18px;
-            font-size: 17px;
-            white-space: nowrap;
-
-            @media (max-width: 767px) {
-                padding: 0 12px;
-                font-size: 15px;
-            }
+        .can-right &--right {
+            display: flex;
+            align-items: center;
+            animation: tabs-hint 1.6s ease-in-out 2;
         }
     }
 }
