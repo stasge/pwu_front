@@ -4,19 +4,22 @@ import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
 import PriceLine from '@/components/market/PriceLine.vue';
+import SortHead from '@/components/market/SortHead.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketFavorites } from '@/composables/useMarketFavorites';
+import { useTableSort } from '@/composables/useTableSort';
 import { getItemStats } from '@/market/api';
 import { amountClass, formatPrice, roleName } from '@/market/format';
 import type { Good, ItemStats, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 15
 
-type Sort = 'name' | 'cheap' | 'expensive' | 'offers'
 type Source = 'stalls' | 'shops'
 
 interface Offer {
@@ -50,8 +53,14 @@ const { favoriteIds } = useMarketFavorites()
 const side = ref<StallSide>('sell')
 /** показувати лише обрані предмети, навіть ті, яких зараз ніхто не пропонує */
 const onlyFavorites = ref(false)
-const search = ref('')
-const sort = ref<Sort>('name')
+/** пошук; батьківська сторінка може його задати (клік по найходовішому товару) */
+const search = defineModel<string>('query', { default: '' })
+const sort = useTableSort([
+    { key: 'name', label: 'Предмет', first: 'asc' },
+    { key: 'price', label: 'Ціна', first: 'asc' },
+    { key: 'total', label: 'Кількість' },
+    { key: 'offers', label: 'Пропозицій' },
+] as const, 'name')
 const page = ref(1)
 const openedId = ref<number | null>(null)
 
@@ -117,21 +126,20 @@ const filtered = computed(() => {
         const lower = query.toLowerCase()
         list = list.filter(group => ids.has(group.item_id) || String(group.item_id) === query || group.name.toLowerCase().includes(lower))
     }
-    list = [...list]
+    const sorted = sort.apply(list, {
+        name: group => group.name,
+        price: group => group.best,
+        total: group => group.total,
+        offers: group => group.offers.length,
+    })
     // предмети без пропозицій (лише в обраному) завжди в кінці
-    const absent = (a: ItemGroup, b: ItemGroup) => Number(!a.offers.length) - Number(!b.offers.length)
-    switch (sort.value) {
-        case 'cheap': return list.sort((a, b) => absent(a, b) || a.best - b.best)
-        case 'expensive': return list.sort((a, b) => absent(a, b) || b.best - a.best)
-        case 'offers': return list.sort((a, b) => b.offers.length - a.offers.length)
-        default: return list.sort((a, b) => absent(a, b) || a.name.localeCompare(b.name, 'uk'))
-    }
+    return [...sorted.filter(group => group.offers.length), ...sorted.filter(group => !group.offers.length)]
 })
 
 const totalPages = computed(() => Math.ceil(filtered.value.length / PAGE_SIZE))
 const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
-watch([side, search, sort, onlyFavorites], () => {
+watch([side, search, () => sort.key.value, () => sort.dir.value, onlyFavorites], () => {
     page.value = 1
     openedId.value = null
 })
@@ -190,12 +198,7 @@ const retry = () => {
                 Обране<span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
             </button>
             <input v-model="search" type="search" class="m-search" placeholder="Назва або ID предмета" aria-label="Пошук предмета">
-            <select v-model="sort" class="m-select" aria-label="Сортування">
-                <option value="name">За назвою</option>
-                <option value="cheap">Спочатку дешевші</option>
-                <option value="expensive">Спочатку дорожчі</option>
-                <option value="offers">Більше пропозицій</option>
-            </select>
+            <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <SyncBadge v-if="loaded" :age="age" :stale="stale" :next-in="Math.max(stalls.nextIn.value, shops.nextIn.value)" :error="stalls.error.value || shops.error.value" class="m-toolbar__sync" />
         </div>
 
@@ -204,7 +207,7 @@ const retry = () => {
                 <p>Не вдалося завантажити пропозиції</p>
                 <button type="button" class="m-link" @click="retry">Спробувати ще раз</button>
             </template>
-            <template v-else>Завантаження...</template>
+            <MarketLoader v-else text="Завантажуємо пропозиції..." />
         </div>
         <div v-else-if="!visible.length" class="m-state">
             <template v-if="onlyFavorites && !favoriteIds.length">
@@ -216,10 +219,14 @@ const retry = () => {
         </div>
         <div v-else class="items">
             <div class="items__row items__row--head">
-                <p class="items__head-name">Предмет</p>
-                <p class="items__price-head">{{ side === 'sell' ? 'Ціна від' : 'Ціна до' }}</p>
-                <p>Кількість</p>
-                <p>Пропозицій</p>
+                <p class="items__head-name">
+                    <SortHead label="Предмет" :active="sort.key.value === 'name'" :dir="sort.dir.value" @toggle="sort.toggle('name')" />
+                </p>
+                <p class="items__price-head">
+                    <SortHead :label="side === 'sell' ? 'Ціна від' : 'Ціна до'" :active="sort.key.value === 'price'" :dir="sort.dir.value" @toggle="sort.toggle('price')" />
+                </p>
+                <p><SortHead label="Кількість" :active="sort.key.value === 'total'" :dir="sort.dir.value" @toggle="sort.toggle('total')" /></p>
+                <p><SortHead label="Пропозицій" :active="sort.key.value === 'offers'" :dir="sort.dir.value" @toggle="sort.toggle('offers')" /></p>
             </div>
             <div v-for="group of visible" :key="group.item_id" class="items__group" :class="{ 'items__group--open': openedId === group.item_id }">
                 <div class="items__line">
@@ -262,7 +269,7 @@ const retry = () => {
 
                     <div class="history">
                         <h3 class="history__title">Ціна продажів за 30 днів</h3>
-                        <p v-if="statsLoading" class="m-muted">Завантаження...</p>
+                        <MarketLoader v-if="statsLoading" text="Завантажуємо історію цін..." compact />
                         <p v-else-if="statsError" class="m-muted">Не вдалося завантажити історію цін.</p>
                         <template v-else-if="stats?.daily.length">
                             <div class="history__figures">
@@ -283,6 +290,9 @@ const retry = () => {
             </div>
         </div>
 
+        <p v-if="filtered.length" class="m-count">
+            Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
+        </p>
         <p v-if="cut" class="m-note">Показано лише перші 500 котів і 500 магазинів.</p>
         <Pagination v-model:page="page" :total-pages="totalPages" class="m-pagination" />
     </section>

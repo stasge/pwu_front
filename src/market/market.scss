@@ -167,6 +167,22 @@
         &.m-amount--100m { color: #5ed83c; }
     }
 
+    // Лише для телефона (сортування списком замість заголовків таблиці)
+    .m-mobile-only {
+        @media (min-width: 768px) {
+            display: none !important;
+        }
+    }
+
+    // «Показано 1–15 з 40» під таблицею
+    .m-count {
+        margin: 16px 0 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: var(--m-muted);
+        text-align: center;
+    }
+
     .m-toolbar__sync {
         margin-left: auto;
     }

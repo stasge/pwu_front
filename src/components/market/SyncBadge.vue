@@ -23,7 +23,7 @@ const text = computed(() => {
 </script>
 <template>
     <p class="sync" :class="{ 'sync--warn': stale || age == null || error }" role="status" aria-live="off">
-        <i />
+        <i :class="{ 'sync__spin': !stale && age != null && nextIn === 0 }" />
         <span class="sync__text">{{ text }}</span>
         <span v-if="error && !stale">· не вдалося оновити</span>
     </p>
@@ -48,6 +48,14 @@ const text = computed(() => {
         background: #aee961;
     }
 
+    // під час запиту крапка стає маленьким спінером
+    i.sync__spin {
+        border: 2px solid rgba(174, 233, 97, 0.25);
+        border-top-color: #aee961;
+        background: none;
+        animation: sync-spin 0.8s linear infinite;
+    }
+
     // відлік змінює ширину тексту щосекунди — фіксуємо мінімальну, щоб сусіди не стрибали
     &__text {
         min-width: 15ch;
@@ -59,5 +67,9 @@ const text = computed(() => {
 
         i { background: #fbd298; }
     }
+}
+
+@keyframes sync-spin {
+    to { transform: rotate(360deg); }
 }
 </style>

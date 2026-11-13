@@ -2,9 +2,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import MarketBars, { type Bar } from '@/components/market/MarketBars.vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
+import SortHead from '@/components/market/SortHead.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketStats } from '@/composables/useMarketStats';
+import { useTableSort } from '@/composables/useTableSort';
 import { amountClass, formatCompact, formatDay, formatPrice, formatTime } from '@/market/format';
 import type { Fill } from '@/market/types';
 
@@ -16,6 +20,21 @@ const rateBars = computed<Bar[]>(() => (stats.value?.rate ?? []).map(day => ({
     value: day.avg_price,
     tooltip: [`Курс: ${formatPrice(day.avg_price)} за 1 золото`, `Обміняно: ${formatPrice(day.volume)} золота`],
 })))
+
+const sort = useTableSort([
+    { key: 'at', label: 'Час' },
+    { key: 'volume', label: 'Золота' },
+    { key: 'price', label: 'Ціна за 1 золото', first: 'asc' },
+    { key: 'sum', label: 'Сума' },
+] as const, 'at')
+const col = (key: typeof sort.columns[number]['key']) => sort.columns.find(c => c.key === key)!
+
+const fills = computed(() => sort.apply(live.part.value?.list ?? [], {
+    at: fill => fill.at,
+    volume: fill => fill.volume,
+    price: fill => fill.price,
+    sum: fill => fill.price * fill.volume,
+}))
 
 const lastRate = computed(() => {
     const rate = stats.value?.rate ?? []
@@ -32,7 +51,7 @@ const lastRate = computed(() => {
                     <p>Не вдалося завантажити курс</p>
                     <button type="button" class="m-link" @click="loadStats">Спробувати ще раз</button>
                 </template>
-                <template v-else>Завантаження...</template>
+                <MarketLoader v-else text="Рахуємо курс..." />
             </div>
             <p v-else-if="!rateBars.length" class="m-state">За останні 30 днів обмінів не було</p>
             <template v-else>
@@ -54,17 +73,17 @@ const lastRate = computed(() => {
                     <p>Не вдалося завантажити угоди</p>
                     <button type="button" class="m-link" @click="live.load">Спробувати ще раз</button>
                 </template>
-                <template v-else>Завантаження...</template>
+                <MarketLoader v-else text="Завантажуємо угоди..." />
             </div>
             <p v-else-if="!live.part.value.list.length" class="m-state">Угод ще не було</p>
             <div v-else class="m-table fills">
+                <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
                 <div class="m-table__row m-table__row--head">
-                    <p>Час</p>
-                    <p>Золота</p>
-                    <p class="m-table__price">Ціна за 1 золото</p>
-                    <p>Сума</p>
+                    <p v-for="key of (['at', 'volume', 'price', 'sum'] as const)" :key="key" :class="{ 'm-table__price': key === 'price' }">
+                        <SortHead :label="col(key).label" :active="sort.key.value === key" :dir="sort.dir.value" @toggle="sort.toggle(key)" />
+                    </p>
                 </div>
-                <div v-for="(fill, index) of live.part.value.list" :key="`${fill.at}-${index}`" class="m-table__row">
+                <div v-for="(fill, index) of fills" :key="`${fill.at}-${index}`" class="m-table__row">
                     <p class="m-table__main">{{ formatTime(fill.at) }}</p>
                     <p data-label="Золота:">{{ formatPrice(fill.volume) }}</p>
                     <p data-label="Ціна за 1 золото:" class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span :class="amountClass(fill.price)">{{ formatPrice(fill.price) }}</span></p>

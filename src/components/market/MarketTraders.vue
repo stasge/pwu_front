@@ -1,7 +1,11 @@
 <!-- Вкладка «Рейтинг торговців»: хто заробив у котах і комісійних магазинах найбільше монет за 30 днів. -->
 <script setup lang="ts">
 import { computed } from 'vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
+import SortHead from '@/components/market/SortHead.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import { useMarketStats } from '@/composables/useMarketStats';
+import { useTableSort } from '@/composables/useTableSort';
 import { amountClass, formatPrice, roleName } from '@/market/format';
 import medal1 from '@/assets/images/leaderboard-1st.svg';
 import medal2 from '@/assets/images/leaderboard-2nd.svg';
@@ -11,16 +15,35 @@ const MEDALS = [medal1, medal2, medal3]
 
 const { stats, error, load } = useMarketStats()
 
+const sort = useTableSort([
+    { key: 'place', label: '№', first: 'asc' },
+    { key: 'name', label: 'Торговець', first: 'asc' },
+    { key: 'items', label: 'Продано, шт.' },
+    { key: 'gold', label: 'Заробив монет' },
+    { key: 'share', label: 'Частка обігу' },
+] as const, 'place')
+const col = (key: typeof sort.columns[number]['key']) => sort.columns.find(c => c.key === key)!
+
 const traders = computed(() => {
     if (!stats.value) return []
     const total = stats.value.totals.gold || 1
     const leader = stats.value.top_traders[0]?.gold || 1
-    return stats.value.top_traders.map(trader => ({
+    // місце рахується за заробітком і не змінюється від сортування таблиці
+    const ranked = stats.value.top_traders.map((trader, index) => ({
         ...trader,
+        place: index + 1,
+        displayName: roleName(trader.name, trader.roleid),
         share: (trader.gold / total) * 100,
         // Смужка відносно лідера, щоб різниця між місцями була помітна
         bar: (trader.gold / leader) * 100,
     }))
+    return sort.apply(ranked, {
+        place: t => t.place,
+        name: t => t.displayName,
+        items: t => t.items,
+        gold: t => t.gold,
+        share: t => t.share,
+    })
 })
 
 const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1).replace('.', ',')}%`
@@ -35,23 +58,22 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
                 <p>Не вдалося завантажити рейтинг</p>
                 <button type="button" class="m-link" @click="load">Спробувати ще раз</button>
             </template>
-            <template v-else>Завантаження...</template>
+            <MarketLoader v-else text="Рахуємо рейтинг..." />
         </div>
         <div v-else-if="!traders.length" class="m-state">За останні 30 днів продажів не було</div>
         <div v-else class="rating">
+            <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" class="rating__sort" @set="sort.set" />
             <div class="rating__row rating__row--head">
-                <p>№</p>
-                <p>Торговець</p>
-                <p>Продано, шт.</p>
-                <p class="rating__gold-head">Заробив монет</p>
-                <p>Частка обігу</p>
-            </div>
-            <div v-for="(trader, index) of traders" :key="trader.roleid" class="rating__row" :class="{ 'rating__row--top': index < 3 }">
-                <p class="rating__place">
-                    <img v-if="index < 3" :src="MEDALS[index]" :alt="`${index + 1} місце`">
-                    <template v-else>{{ index + 1 }}</template>
+                <p v-for="key of (['place', 'name', 'items', 'gold', 'share'] as const)" :key="key" :class="{ 'rating__gold-head': key === 'gold' }">
+                    <SortHead :label="col(key).label" :active="sort.key.value === key" :dir="sort.dir.value" @toggle="sort.toggle(key)" />
                 </p>
-                <p class="rating__name">{{ roleName(trader.name, trader.roleid) }}</p>
+            </div>
+            <div v-for="trader of traders" :key="trader.roleid" class="rating__row" :class="{ 'rating__row--top': trader.place <= 3 }">
+                <p class="rating__place">
+                    <img v-if="trader.place <= 3" :src="MEDALS[trader.place - 1]" :alt="`${trader.place} місце`">
+                    <template v-else>{{ trader.place }}</template>
+                </p>
+                <p class="rating__name">{{ trader.displayName }}</p>
                 <p data-label="Продано, шт.:">{{ formatPrice(trader.items) }}</p>
                 <p data-label="Заробив монет:" class="m-price">
                     <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(trader.gold)">{{ formatPrice(trader.gold) }}</span>
@@ -65,6 +87,10 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
     </section>
 </template>
 <style scoped lang="scss">
+.rating__sort {
+    margin-bottom: 10px;
+}
+
 .rating {
     margin-top: 10px;
     font-family: "Candara", sans-serif;

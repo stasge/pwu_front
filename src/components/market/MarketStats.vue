@@ -3,7 +3,11 @@
 import { computed } from 'vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
 import MarketBars, { type Bar } from '@/components/market/MarketBars.vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
+import SortHead from '@/components/market/SortHead.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import { useMarketStats } from '@/composables/useMarketStats';
+import { useTableSort } from '@/composables/useTableSort';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { formatCompact, formatDay, formatDuration, formatPrice } from '@/market/format';
 
@@ -16,6 +20,21 @@ const dailyBars = computed<Bar[]>(() => (stats.value?.daily ?? []).map(day => ({
     value: day.gold,
     tooltip: [`Обіг: ${formatPrice(day.gold)}`, `Торговців: ${day.traders}`],
 })))
+
+const sort = useTableSort([
+    { key: 'name', label: 'Предмет', first: 'asc' },
+    { key: 'sold', label: 'Продано, шт.' },
+    { key: 'gold', label: 'Монет' },
+    { key: 'minutes', label: 'Продається за', first: 'asc' },
+] as const, 'gold')
+const col = (key: typeof sort.columns[number]['key']) => sort.columns.find(c => c.key === key)!
+
+const topItems = computed(() => sort.apply(stats.value?.top_items ?? [], {
+    name: item => itemName(item.item_id),
+    sold: item => item.sold,
+    gold: item => item.gold,
+    minutes: item => item.avg_minutes,
+}))
 
 const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour => ({
     label: `${String(hour.hour).padStart(2, '0')}:00`,
@@ -30,7 +49,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
                 <p>Не вдалося завантажити статистику</p>
                 <button type="button" class="m-link" @click="load">Спробувати ще раз</button>
             </template>
-            <template v-else>Завантаження...</template>
+            <MarketLoader v-else text="Рахуємо статистику..." />
         </div>
     </div>
     <div v-else class="stats">
@@ -64,9 +83,14 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
         <section class="m-panel">
             <h2 class="m-panel__title">Найходовіші товари</h2>
             <p class="m-panel__hint">За обігом монет у котах і комісійних магазинах; час до продажу — від відкриття кота.</p>
+            <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <div class="top">
-                <div class="top__row top__row--head"><p>Предмет</p><p>Продано, шт.</p><p>Монет</p><p>Продається за</p></div>
-                <div v-for="item of stats.top_items" :key="item.item_id" class="top__row">
+                <div class="top__row top__row--head">
+                    <p v-for="key of (['name', 'sold', 'gold', 'minutes'] as const)" :key="key">
+                        <SortHead :label="col(key).label" :active="sort.key.value === key" :dir="sort.dir.value" @toggle="sort.toggle(key)" />
+                    </p>
+                </div>
+                <div v-for="item of topItems" :key="item.item_id" class="top__row">
                     <p class="top__item"><ItemIcon :id="item.item_id" /><span>{{ itemName(item.item_id) }}</span></p>
                     <p data-label="Продано, шт.:">{{ formatPrice(item.sold) }}</p>
                     <p data-label="Монет:" :title="formatPrice(item.gold)">{{ formatCompact(item.gold) }}</p>

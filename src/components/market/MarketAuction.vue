@@ -3,21 +3,32 @@
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
+import SortHead from '@/components/market/SortHead.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
+import { useTableSort } from '@/composables/useTableSort';
 import { amountClass, formatLeft, formatPrice, roleName } from '@/market/format';
 import type { Lot } from '@/market/types';
 
 const PAGE_SIZE = 20
 
-type Sort = 'ending' | 'cheap' | 'expensive' | 'name'
-
 const live = useLivePart<Lot>('auction')
 const { itemName, searchIds } = useItemCatalog()
 
+const sort = useTableSort([
+    { key: 'name', label: 'Предмет', first: 'asc' },
+    { key: 'count', label: 'Кількість' },
+    { key: 'bid', label: 'Поточна ставка', first: 'asc' },
+    { key: 'buyout', label: 'Викуп', first: 'asc' },
+    { key: 'seller', label: 'Продавець', first: 'asc' },
+    { key: 'left', label: 'Залишилось', first: 'asc' },
+] as const, 'left')
+const col = (key: typeof sort.columns[number]['key']) => sort.columns.find(c => c.key === key)!
+
 const search = ref('')
-const sort = ref<Sort>('ending')
 const page = ref(1)
 
 const left = (lot: Lot) => lot.left - live.sinceSnapshot.value
@@ -32,21 +43,21 @@ const filtered = computed(() => {
             || itemName(lot.item_id).toLowerCase().includes(lower)
             || (lot.seller_name ?? '').toLowerCase().includes(lower))
     }
-    list = [...list]
-    // ціна лоту для порівняння — викуп, а без нього поточна ставка
-    const price = (lot: Lot) => lot.buyout || lot.bid
-    switch (sort.value) {
-        case 'cheap': return list.sort((a, b) => price(a) - price(b))
-        case 'expensive': return list.sort((a, b) => price(b) - price(a))
-        case 'name': return list.sort((a, b) => itemName(a.item_id).localeCompare(itemName(b.item_id), 'uk'))
-        default: return list.sort((a, b) => a.left - b.left)
-    }
+    return sort.apply(list, {
+        name: lot => itemName(lot.item_id),
+        count: lot => lot.count,
+        bid: lot => lot.bid,
+        // лоти без викупу — в кінці
+        buyout: lot => lot.buyout || null,
+        seller: lot => roleName(lot.seller_name, lot.seller),
+        left: lot => lot.left,
+    })
 })
 
 const totalPages = computed(() => Math.ceil(filtered.value.length / PAGE_SIZE))
 const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
-watch([search, sort], () => { page.value = 1 })
+watch([search, () => sort.key.value, () => sort.dir.value], () => { page.value = 1 })
 watch(totalPages, (total) => {
     if (page.value > Math.max(1, total)) page.value = Math.max(1, total)
 })
@@ -55,13 +66,15 @@ watch(totalPages, (total) => {
     <section class="m-panel">
         <div class="m-toolbar">
             <input v-model="search" type="search" class="m-search" placeholder="Предмет або продавець" aria-label="Пошук лоту">
-            <select v-model="sort" class="m-select" aria-label="Сортування">
-                <option value="ending">Скоро завершаться</option>
-                <option value="cheap">Спочатку дешевші</option>
-                <option value="expensive">Спочатку дорожчі</option>
-                <option value="name">За назвою</option>
-            </select>
-            <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" class="m-toolbar__sync" />
+            <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
+            <SyncBadge
+                v-if="live.part.value"
+                :age="live.age.value"
+                :stale="live.isStale.value"
+                :next-in="live.nextIn.value"
+                :error="live.error.value"
+                class="m-toolbar__sync"
+            />
         </div>
 
         <div v-if="!live.part.value" class="m-state">
@@ -69,19 +82,16 @@ watch(totalPages, (total) => {
                 <p>Не вдалося завантажити аукціон</p>
                 <button type="button" class="m-link" @click="live.load">Спробувати ще раз</button>
             </template>
-            <template v-else>Завантаження...</template>
+            <MarketLoader v-else text="Завантажуємо лоти..." />
         </div>
         <div v-else-if="!visible.length" class="m-state">
             {{ search.trim() ? 'Нічого не знайдено' : 'Зараз на аукціоні немає лотів' }}
         </div>
         <div v-else class="m-table lots">
             <div class="m-table__row m-table__row--head">
-                <p>Предмет</p>
-                <p>Кількість</p>
-                <p class="m-table__price">Поточна ставка</p>
-                <p class="m-table__price">Викуп</p>
-                <p>Продавець</p>
-                <p>Залишилось</p>
+                <p v-for="key of (['name', 'count', 'bid', 'buyout', 'seller', 'left'] as const)" :key="key" :class="{ 'm-table__price': key === 'bid' || key === 'buyout' }">
+                    <SortHead :label="col(key).label" :active="sort.key.value === key" :dir="sort.dir.value" @toggle="sort.toggle(key)" />
+                </p>
             </div>
             <div v-for="lot of visible" :key="lot.id" class="m-table__row">
                 <p class="m-table__main"><ItemIcon :id="lot.item_id" /><span>{{ itemName(lot.item_id) }}</span></p>
@@ -98,8 +108,11 @@ watch(totalPages, (total) => {
             </div>
         </div>
 
-        <p class="m-note">Ціни вказано за весь лот.<template v-if="live.part.value?.more"> Показано лише перші 500 лотів.</template></p>
+        <p v-if="filtered.length" class="m-count">
+            Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
+        </p>
         <Pagination v-model:page="page" :total-pages="totalPages" class="m-pagination" />
+        <p class="m-note">Ціни вказано за весь лот.<template v-if="live.part.value?.more"> Показано лише перші 500 лотів.</template></p>
     </section>
 </template>
 <style scoped lang="scss">

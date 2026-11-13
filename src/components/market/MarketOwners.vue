@@ -3,14 +3,19 @@
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MarketLoader from '@/components/market/MarketLoader.vue';
+import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useLivePart } from '@/composables/useLivePart';
+import { useTableSort } from '@/composables/useTableSort';
 import { amountClass, formatLeft, formatPrice, roleName } from '@/market/format';
 import type { Good, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 12
+/** скільки позицій картки видно одразу; решта — під «Показати ще» */
+const CARD_LIMIT = 5
 
 const props = defineProps<{
     kind: 'stalls' | 'shops'
@@ -27,6 +32,10 @@ interface Card {
     /** кіт: координати з кнопкою копіювання після subtitle */
     stall?: Stall
     items: Good[]
+    /** для пошуку й сортування */
+    owner: string
+    /** секунд до закриття магазину (для котів 0) */
+    left: number
 }
 
 const live = useLivePart<Stall | Shop>(props.kind)
@@ -34,6 +43,20 @@ const { itemName } = useItemCatalog()
 
 const search = ref('')
 const page = ref(1)
+/** картки, розгорнуті кнопкою «Показати ще» */
+const expanded = ref(new Set<number>())
+
+const sort = useTableSort(props.kind === 'stalls'
+    ? [
+        { key: 'title', label: 'Вивіска', first: 'asc' },
+        { key: 'owner', label: 'Торговець', first: 'asc' },
+        { key: 'items', label: 'Кількість позицій' },
+    ] as const
+    : [
+        { key: 'title', label: 'Власник', first: 'asc' },
+        { key: 'left', label: 'Час до закриття', first: 'asc' },
+        { key: 'items', label: 'Кількість позицій' },
+    ] as const, 'title')
 
 const cards = computed<Card[]>(() => (live.part.value?.list ?? []).map((owner) => {
     if (props.kind === 'stalls') {
@@ -43,7 +66,9 @@ const cards = computed<Card[]>(() => (live.part.value?.list ?? []).map((owner) =
             title: stall.title || 'Без вивіски',
             subtitle: roleName(stall.name, stall.roleid),
             stall,
-            items: stall.items,
+            items: sortGoods(stall.items),
+            owner: roleName(stall.name, stall.roleid),
+            left: 0,
         }
     }
     const shop = owner as Shop
@@ -51,7 +76,9 @@ const cards = computed<Card[]>(() => (live.part.value?.list ?? []).map((owner) =
         roleid: shop.roleid,
         title: roleName(shop.name, shop.roleid),
         subtitle: `Закриється через ${formatLeft(shop.left - live.sinceSnapshot.value)}`,
-        items: shop.items,
+        items: sortGoods(shop.items),
+        owner: roleName(shop.name, shop.roleid),
+        left: shop.left,
     }
 }))
 
@@ -59,22 +86,44 @@ const filtered = computed(() => {
     if (props.focusRoleid != null) return cards.value.filter(card => card.roleid === props.focusRoleid)
 
     const query = search.value.trim().toLowerCase()
-    if (!query) return cards.value
-    return cards.value.filter(card =>
-        card.title.toLowerCase().includes(query)
-        || card.subtitle.toLowerCase().includes(query)
-        || card.items.some(item => itemName(item.item_id).toLowerCase().includes(query)))
+    const list = query
+        ? cards.value.filter(card =>
+            card.title.toLowerCase().includes(query)
+            || card.owner.toLowerCase().includes(query)
+            || card.items.some(item => itemName(item.item_id).toLowerCase().includes(query)))
+        : cards.value
+    return sort.apply(list, {
+        title: card => card.title,
+        owner: card => card.owner,
+        left: card => card.left,
+        items: card => card.items.length,
+    })
 })
 
 const totalPages = computed(() => Math.ceil(filtered.value.length / PAGE_SIZE))
 const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
-watch([search, () => props.focusRoleid], () => { page.value = 1 })
+watch([search, () => props.focusRoleid, () => sort.key.value, () => sort.dir.value], () => { page.value = 1 })
 watch(totalPages, (total) => {
     if (page.value > Math.max(1, total)) page.value = Math.max(1, total)
 })
 
-const itemsOf = (card: Card, side: StallSide) => card.items.filter(item => item.side === side).sort((a, b) => a.pos - b.pos)
+/** спершу продаж, потім скупка, кожне в порядку лавки */
+function sortGoods(items: Good[]) {
+    return [...items].sort((a, b) => (a.side === b.side ? a.pos - b.pos : a.side === 'sell' ? -1 : 1))
+}
+
+const isExpanded = (card: Card) => expanded.value.has(card.roleid) || props.focusRoleid === card.roleid
+const shownItems = (card: Card) => isExpanded(card) ? card.items : card.items.slice(0, CARD_LIMIT)
+const hiddenCount = (card: Card) => card.items.length - shownItems(card).length
+const itemsOf = (card: Card, side: StallSide) => shownItems(card).filter(item => item.side === side)
+
+const toggleCard = (card: Card) => {
+    const next = new Set(expanded.value)
+    if (next.has(card.roleid)) next.delete(card.roleid)
+    else next.add(card.roleid)
+    expanded.value = next
+}
 
 const SIDES: { side: StallSide; label: string }[] = [
     { side: 'sell', label: 'Продає' },
@@ -92,7 +141,10 @@ const noun = computed(() => props.kind === 'stalls'
                 <span class="owners__focus">Показано одного {{ noun.one }}</span>
                 <button type="button" class="m-link" @click="emit('update:focusRoleid', null)">Показати всіх</button>
             </template>
-            <input v-else v-model="search" type="search" class="m-search" :placeholder="noun.placeholder" aria-label="Пошук">
+            <template v-else>
+                <input v-model="search" type="search" class="m-search" :placeholder="noun.placeholder" aria-label="Пошук">
+                <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" :mobile-only="false" @set="sort.set" />
+            </template>
             <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" class="m-toolbar__sync" />
         </div>
 
@@ -101,7 +153,7 @@ const noun = computed(() => props.kind === 'stalls'
                 <p>Не вдалося завантажити дані</p>
                 <button type="button" class="m-link" @click="live.load">Спробувати ще раз</button>
             </template>
-            <template v-else>Завантаження...</template>
+            <MarketLoader v-else :text="kind === 'stalls' ? 'Завантажуємо котів...' : 'Завантажуємо магазини...'" />
         </div>
         <div v-else-if="!visible.length" class="m-state">
             {{ focusRoleid != null ? noun.gone : search.trim() ? 'Нічого не знайдено' : noun.none }}
@@ -128,9 +180,19 @@ const noun = computed(() => props.kind === 'stalls'
                     </div>
                 </template>
                 <p v-if="!card.items.length" class="m-muted">Позицій немає</p>
+                <button
+                    v-if="card.items.length > CARD_LIMIT && focusRoleid !== card.roleid"
+                    type="button"
+                    class="owner__more"
+                    :aria-expanded="isExpanded(card)"
+                    @click="toggleCard(card)"
+                >{{ hiddenCount(card) ? `Показати ще ${hiddenCount(card)}` : 'Згорнути' }}</button>
             </article>
         </div>
 
+        <p v-if="filtered.length" class="m-count">
+            Показано {{ (page - 1) * PAGE_SIZE + 1 }}–{{ Math.min(page * PAGE_SIZE, filtered.length) }} з {{ filtered.length }}
+        </p>
         <p v-if="live.part.value?.more" class="m-note">Показано лише перші 500.</p>
         <Pagination v-model:page="page" :total-pages="totalPages" class="m-pagination" />
     </section>
@@ -209,6 +271,21 @@ const noun = computed(() => props.kind === 'stalls'
 
     &__item {
         overflow-wrap: anywhere;
+    }
+
+    &__more {
+        align-self: flex-start;
+        margin-top: auto;
+        padding: 0;
+        border: none;
+        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
+        background: none;
+        color: #fbd298;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        transition: opacity 0.2s ease;
+
+        &:hover { opacity: 0.75; }
     }
 
     p { margin: 0; }

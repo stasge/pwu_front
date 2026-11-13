@@ -10,6 +10,7 @@ import MarketItems from '@/components/market/MarketItems.vue';
 import MarketOwners from '@/components/market/MarketOwners.vue';
 import MarketStats from '@/components/market/MarketStats.vue';
 import MarketTraders from '@/components/market/MarketTraders.vue';
+import TopItemsStrip from '@/components/market/TopItemsStrip.vue';
 import { getMarketStatus } from '@/market/api';
 import { formatPrice } from '@/market/format';
 import type { MarketStatus } from '@/market/types';
@@ -50,6 +51,13 @@ onMounted(revealTab)
 
 // Перехід із «Товарів» до конкретного кота або магазину
 const focus = ref<{ stalls: number | null; shops: number | null }>({ stalls: null, shops: null })
+// Пошук у «Товарах»: живе тут, щоб смуга найходовіших товарів могла відкрити предмет
+const itemsQuery = ref('')
+const pickTopItem = (name: string) => {
+    itemsQuery.value = name
+    setTab('items')
+}
+
 const openOwner = (kind: 'stalls' | 'shops', roleid: number) => {
     focus.value[kind] = roleid
     setTab(kind)
@@ -100,6 +108,8 @@ const summary = computed(() => status.value && [
                         <span>{{ tile.label }}</span>
                     </button>
                 </div>
+
+                <TopItemsStrip @pick="pickTopItem" />
             </section>
 
             <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
@@ -114,7 +124,7 @@ const summary = computed(() => status.value && [
                 >{{ t.label }}</button>
             </div>
 
-            <MarketItems v-if="tab === 'items'" @open-owner="openOwner" />
+            <MarketItems v-if="tab === 'items'" v-model:query="itemsQuery" @open-owner="openOwner" />
             <MarketOwners v-else-if="tab === 'stalls'" key="stalls" v-model:focus-roleid="focus.stalls" kind="stalls" />
             <MarketOwners v-else-if="tab === 'shops'" key="shops" v-model:focus-roleid="focus.shops" kind="shops" />
             <MarketAuction v-else-if="tab === 'auction'" />
@@ -184,6 +194,7 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         display: flex;
         flex-direction: column;
         align-items: center;
+        width: 100%;
         text-align: center;
     }
 
