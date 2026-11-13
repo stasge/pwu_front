@@ -1,5 +1,6 @@
 <!-- Вкладка «Аукціон»: відкриті лоти. Хто ставив, не показується. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
@@ -64,6 +65,7 @@ watch(totalPages, (total) => {
 </script>
 <template>
     <section class="m-panel">
+        <Corners />
         <div class="m-toolbar">
             <input v-model="search" type="search" class="m-search" placeholder="Предмет або продавець" aria-label="Пошук лоту">
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />

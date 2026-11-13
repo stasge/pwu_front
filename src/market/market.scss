@@ -101,17 +101,54 @@
         }
     }
 
+    // Заголовок блоку «Продає / Скуповує»: ромб-позначка, назва, кількість позицій
+    // і лінія, що розчиняється вправо; колір — золото для продажу, бірюза для скупки
     .m-side {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 99px;
-        font-family: "Candara", sans-serif;
-        font-size: 12px;
+        --side: var(--m-sell);
+        --side-soft: rgba(251, 210, 152, 0.14);
+
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        color: var(--side);
+        font-family: "VollkornSC", sans-serif;
+        font-size: 14px;
         line-height: 1;
+        letter-spacing: 0.02em;
         white-space: nowrap;
 
-        &--sell { background: rgba(251, 210, 152, 0.15); color: var(--m-sell); }
-        &--buy { background: rgba(127, 214, 207, 0.15); color: var(--m-buy); }
+        &__mark {
+            flex-shrink: 0;
+            width: 7px;
+            height: 7px;
+            background: var(--side);
+            box-shadow: 0 0 8px var(--side);
+            transform: rotate(45deg);
+        }
+
+        &__count {
+            min-width: 20px;
+            padding: 2px 6px;
+            border-radius: 99px;
+            background: var(--side-soft);
+            font-family: "Candara", sans-serif;
+            font-size: 11px;
+            letter-spacing: 0;
+            text-align: center;
+        }
+
+        &::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--side-soft) 0%, rgba(248, 248, 248, 0) 100%);
+        }
+
+        &--buy {
+            --side: var(--m-buy);
+            --side-soft: rgba(127, 214, 207, 0.14);
+        }
     }
 
     .m-price {

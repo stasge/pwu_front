@@ -1,5 +1,6 @@
 <!-- Вкладка «Обмін золота»: курс по днях і останні угоди. Хто міняв, не показується. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed } from 'vue';
 import MarketBars, { type Bar } from '@/components/market/MarketBars.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
@@ -44,6 +45,7 @@ const lastRate = computed(() => {
 <template>
     <div class="exchange">
         <section class="m-panel">
+            <Corners />
             <h2 class="m-panel__title">Курс золота</h2>
             <p class="m-panel__hint">Середня ціна 1 золота в монетах за день, за останні 30 днів.</p>
             <div v-if="!stats" class="m-state">
@@ -64,6 +66,8 @@ const lastRate = computed(() => {
         </section>
 
         <section class="m-panel">
+
+            <Corners />
             <div class="exchange__head">
                 <h2 class="m-panel__title">Останні угоди</h2>
                 <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" />

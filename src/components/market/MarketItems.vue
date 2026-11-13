@@ -1,5 +1,6 @@
 <!-- Вкладка «Товари»: що продають і скуповують просто зараз у котах і комісійних магазинах, згруповано за предметом. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
@@ -188,6 +189,7 @@ const retry = () => {
 </script>
 <template>
     <section class="m-panel">
+        <Corners />
         <div class="m-toolbar">
             <div class="m-switch side-switch" role="group" aria-label="Тип пропозицій">
                 <button type="button" :class="{ active: side === 'sell' }" @click="side = 'sell'">Продають</button>

@@ -1,5 +1,6 @@
 <!-- Вкладка «Рейтинг торговців»: хто заробив у котах і комісійних магазинах найбільше монет за 30 днів. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed } from 'vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import SortHead from '@/components/market/SortHead.vue';
@@ -50,6 +51,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
 </script>
 <template>
     <section class="m-panel">
+        <Corners />
         <h2 class="m-panel__title">Рейтинг торговців</h2>
         <p class="m-panel__hint">Хто заробив найбільше монет за останні 30 днів. Враховуються продажі в котах і комісійних магазинах.</p>
 

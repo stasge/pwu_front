@@ -1,5 +1,6 @@
 <!-- Вкладка «Статистика»: обіг, активність і топи за останні 30 днів. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed } from 'vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
 import MarketBars, { type Bar } from '@/components/market/MarketBars.vue';
@@ -44,6 +45,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
 </script>
 <template>
     <div v-if="!stats" class="m-panel">
+        <Corners />
         <div class="m-state">
             <template v-if="error">
                 <p>Не вдалося завантажити статистику</p>
@@ -55,32 +57,41 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
     <div v-else class="stats">
         <section class="stats__tiles">
             <div class="m-panel stats__tile">
+                <Corners />
                 <span class="m-muted">Обіг монет за 30 днів</span>
                 <b :title="formatPrice(stats.totals.gold)">{{ formatCompact(stats.totals.gold) }}</b>
             </div>
             <div class="m-panel stats__tile">
+                <Corners />
                 <span class="m-muted">Угод</span>
                 <b>{{ formatPrice(stats.totals.trades) }}</b>
             </div>
             <div class="m-panel stats__tile">
+                <Corners />
                 <span class="m-muted">Торговців із продажами</span>
                 <b>{{ formatPrice(stats.totals.traders) }}</b>
             </div>
         </section>
 
         <section class="m-panel">
+
+            <Corners />
             <h2 class="m-panel__title">Обіг монет по днях</h2>
             <p class="m-panel__hint">Скільки монет пройшло через коти й комісійні магазини за день.</p>
             <MarketBars :bars="dailyBars" :label-every="5" :format-value="formatCompact" />
         </section>
 
         <section class="m-panel">
+
+            <Corners />
             <h2 class="m-panel__title">Активність по годинах</h2>
             <p class="m-panel__hint">Кількість угод за годинами доби, разом за 30 днів.</p>
             <MarketBars :bars="hourlyBars" :label-every="3" :format-value="formatCompact" />
         </section>
 
         <section id="market-top-items" class="m-panel stats__top-items">
+
+            <Corners />
             <h2 class="m-panel__title">Найходовіші товари</h2>
             <p class="m-panel__hint">Продажі в котах і комісійних магазинах за 30 днів; натисніть заголовок колонки, щоб змінити сортування. Час до продажу — від відкриття кота чи виставлення товару в комісійку.</p>
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />

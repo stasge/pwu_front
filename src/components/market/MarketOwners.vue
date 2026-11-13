@@ -1,5 +1,6 @@
 <!-- Вкладки «Коти» і «Комісійні магазини»: картки відкритих зараз котів або магазинів з їхніми позиціями. -->
 <script setup lang="ts">
+import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
@@ -139,6 +140,7 @@ const noun = computed(() => props.kind === 'stalls'
 </script>
 <template>
     <section class="m-panel">
+        <Corners />
         <div class="m-toolbar">
             <template v-if="focusRoleid != null">
                 <span class="owners__focus">Показано одного {{ noun.one }}</span>
@@ -169,7 +171,11 @@ const noun = computed(() => props.kind === 'stalls'
                 </header>
                 <template v-for="{ side, label } of SIDES" :key="side">
                     <div v-if="allOf(card, side).length" class="owner__side">
-                        <span class="m-side" :class="`m-side--${side}`">{{ label }}</span>
+                        <div class="m-side" :class="`m-side--${side}`">
+                            <i class="m-side__mark" aria-hidden="true" />
+                            <span>{{ label }}</span>
+                            <span class="m-side__count" :aria-label="`позицій: ${allOf(card, side).length}`">{{ allOf(card, side).length }}</span>
+                        </div>
                         <ul>
                             <li v-for="item of itemsOf(card, side)" :key="item.pos">
                                 <ItemIcon :id="item.item_id" :size="24" />
