@@ -61,12 +61,15 @@
 
     .m-select {
         height: 40px;
-        // справа більший відступ, щоб стрілка не впиралась у край
-        padding: 0 14px 0 12px;
+        // своя стрілка замість системної: її положення однакове в усіх браузерах (16px від правого краю)
+        padding: 0 38px 0 12px;
         border: 1px solid var(--m-line);
         border-radius: 5px;
         outline: none;
-        background: #141414;
+        background: #141414 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fbd298' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
         color: var(--m-text);
         font-family: "Candara", sans-serif;
         font-size: 15px;
