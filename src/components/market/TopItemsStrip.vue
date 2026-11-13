@@ -1,6 +1,6 @@
 <!--
     Найходовіші товари за 30 днів у шапці ринку: завжди на виду, клік відкриває предмет у «Товарах».
-    Картка: місце (1–3 — золото, срібло, бронза), іконка, назва, середня ціна й смужка продажів відносно лідера.
+    Картка: іконка, назва, середня ціна й скільки продано; перші три виділені смужкою (золото, срібло, бронза).
 -->
 <script setup lang="ts">
 import { computed } from 'vue';
@@ -23,17 +23,10 @@ const { stats, error } = useMarketStats()
 const { itemName } = useItemCatalog()
 
 // найходовіші — за кількістю проданих штук
-const items = computed(() => {
-    const top = [...(stats.value?.top_items ?? [])].sort((a, b) => b.sold - a.sold).slice(0, LIMIT)
-    const leader = top[0]?.sold || 1
-    return top.map((item, index) => ({
-        ...item,
-        place: index + 1,
-        name: itemName(item.item_id),
-        // смужка відносно лідера, щонайменше 4%, щоб її було видно
-        share: Math.max(4, (item.sold / leader) * 100),
-    }))
-})
+const items = computed(() => [...(stats.value?.top_items ?? [])]
+    .sort((a, b) => b.sold - a.sold)
+    .slice(0, LIMIT)
+    .map((item, index) => ({ ...item, place: index + 1, name: itemName(item.item_id) })))
 </script>
 <template>
     <section v-if="!error" class="top-strip" aria-label="Найходовіші товари за 30 днів">
@@ -63,7 +56,6 @@ const items = computed(() => {
                     :title="`${item.name}: продано ${formatPrice(item.sold)} шт. · відкрити в «Товарах»`"
                     @click="$emit('pick', item.name)"
                 >
-                    <span class="top-card__place" :aria-label="`${item.place} місце`">{{ item.place }}</span>
                     <span class="top-card__icon"><ItemIcon :id="item.item_id" :size="28" /></span>
                     <span class="top-card__body">
                         <span class="top-card__name">{{ item.name }}</span>
@@ -75,8 +67,6 @@ const items = computed(() => {
                             <span class="top-card__sold">{{ formatPrice(item.sold) }} шт.</span>
                         </span>
                     </span>
-                    <!-- продажі відносно лідера — тонка смужка по нижньому краю картки -->
-                    <span class="top-card__bar" aria-hidden="true"><i :style="{ width: `${item.share}%` }" /></span>
                 </button>
             </li>
         </ol>
@@ -170,7 +160,7 @@ const items = computed(() => {
     gap: 10px;
     width: 100%;
     height: 100%;
-    padding: 7px 12px 9px 10px;
+    padding: 8px 12px;
     overflow: hidden;
     border: 1px solid rgba(248, 248, 248, 0.08);
     border-radius: 8px;
@@ -190,7 +180,7 @@ const items = computed(() => {
         outline-offset: 2px;
     }
 
-    // перші три місця — золото, срібло, бронза: колір цифри й легке світіння зліва
+    // перші три місця — золото, срібло, бронза: смужка світла зліва
     &--1 { --accent: #fbd298; }
     &--2 { --accent: #d8dde6; }
     &--3 { --accent: #d99a6c; }
@@ -206,16 +196,6 @@ const items = computed(() => {
             background: var(--accent);
             box-shadow: 0 0 12px var(--accent);
         }
-    }
-
-    &__place {
-        flex-shrink: 0;
-        width: 18px;
-        color: var(--accent);
-        font-family: "VollkornSC", sans-serif;
-        font-size: 20px;
-        line-height: 1;
-        text-align: center;
     }
 
     &__icon {
@@ -257,22 +237,6 @@ const items = computed(() => {
         font-size: 13px;
 
         img { width: 13px; height: 13px; }
-    }
-
-    // продажі відносно лідера — тонка смужка по нижньому краю картки
-    &__bar {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 2px;
-        background: rgba(248, 248, 248, 0.05);
-
-        i {
-            display: block;
-            height: 100%;
-            background: linear-gradient(90deg, rgba(251, 210, 152, 0.35), #fbd298);
-        }
     }
 
     &__sold {
