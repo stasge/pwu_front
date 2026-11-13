@@ -14,8 +14,8 @@ import { amountClass, formatLeft, formatPrice, roleName } from '@/market/format'
 import type { Good, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 12
-/** скільки позицій картки видно одразу; решта — під «Показати ще» */
-const CARD_LIMIT = 5
+/** скільки позицій «Продає» і «Скуповує» видно одразу; решта — під «Показати ще» */
+const SIDE_LIMIT = 3
 
 const props = defineProps<{
     kind: 'stalls' | 'shops'
@@ -43,8 +43,8 @@ const { itemName } = useItemCatalog()
 
 const search = ref('')
 const page = ref(1)
-/** картки, розгорнуті кнопкою «Показати ще» */
-const expanded = ref(new Set<number>())
+/** розгорнуті списки карток, ключ "roleid:side" */
+const expanded = ref(new Set<string>())
 
 const sort = useTableSort(props.kind === 'stalls'
     ? [
@@ -113,15 +113,18 @@ function sortGoods(items: Good[]) {
     return [...items].sort((a, b) => (a.side === b.side ? a.pos - b.pos : a.side === 'sell' ? -1 : 1))
 }
 
-const isExpanded = (card: Card) => expanded.value.has(card.roleid) || props.focusRoleid === card.roleid
-const shownItems = (card: Card) => isExpanded(card) ? card.items : card.items.slice(0, CARD_LIMIT)
-const hiddenCount = (card: Card) => card.items.length - shownItems(card).length
-const itemsOf = (card: Card, side: StallSide) => shownItems(card).filter(item => item.side === side)
+// «Продає» і «Скуповує» видно завжди, у кожному — перші SIDE_LIMIT позицій, решта під «Показати ще»
+const sideKey = (card: Card, side: StallSide) => `${card.roleid}:${side}`
+const allOf = (card: Card, side: StallSide) => card.items.filter(item => item.side === side)
+const isExpanded = (card: Card, side: StallSide) => expanded.value.has(sideKey(card, side)) || props.focusRoleid === card.roleid
+const itemsOf = (card: Card, side: StallSide) => isExpanded(card, side) ? allOf(card, side) : allOf(card, side).slice(0, SIDE_LIMIT)
+const hiddenCount = (card: Card, side: StallSide) => allOf(card, side).length - itemsOf(card, side).length
 
-const toggleCard = (card: Card) => {
+const toggleSide = (card: Card, side: StallSide) => {
     const next = new Set(expanded.value)
-    if (next.has(card.roleid)) next.delete(card.roleid)
-    else next.add(card.roleid)
+    const key = sideKey(card, side)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
     expanded.value = next
 }
 
@@ -165,7 +168,7 @@ const noun = computed(() => props.kind === 'stalls'
                     <p class="owner__subtitle">{{ card.subtitle }}<template v-if="card.stall"> · <StallPlace :stall="card.stall" /></template></p>
                 </header>
                 <template v-for="{ side, label } of SIDES" :key="side">
-                    <div v-if="itemsOf(card, side).length" class="owner__side">
+                    <div v-if="allOf(card, side).length" class="owner__side">
                         <span class="m-side" :class="`m-side--${side}`">{{ label }}</span>
                         <ul>
                             <li v-for="item of itemsOf(card, side)" :key="item.pos">
@@ -177,16 +180,16 @@ const noun = computed(() => props.kind === 'stalls'
                                 </span>
                             </li>
                         </ul>
+                        <button
+                            v-if="allOf(card, side).length > SIDE_LIMIT && focusRoleid !== card.roleid"
+                            type="button"
+                            class="owner__more"
+                            :aria-expanded="isExpanded(card, side)"
+                            @click="toggleSide(card, side)"
+                        >{{ hiddenCount(card, side) ? `Показати ще ${hiddenCount(card, side)}` : 'Згорнути' }}</button>
                     </div>
                 </template>
                 <p v-if="!card.items.length" class="m-muted">Позицій немає</p>
-                <button
-                    v-if="card.items.length > CARD_LIMIT && focusRoleid !== card.roleid"
-                    type="button"
-                    class="owner__more"
-                    :aria-expanded="isExpanded(card)"
-                    @click="toggleCard(card)"
-                >{{ hiddenCount(card) ? `Показати ще ${hiddenCount(card)}` : 'Згорнути' }}</button>
             </article>
         </div>
 
@@ -200,7 +203,12 @@ const noun = computed(() => props.kind === 'stalls'
 <style scoped lang="scss">
 .owners {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    // дві широкі картки в ряд, на телефоні одна
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 767px) {
+        grid-template-columns: 1fr;
+    }
     gap: 16px;
     margin-top: 20px;
 
@@ -275,7 +283,7 @@ const noun = computed(() => props.kind === 'stalls'
 
     &__more {
         align-self: flex-start;
-        margin-top: auto;
+        margin-top: 2px;
         padding: 0;
         border: none;
         border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
