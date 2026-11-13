@@ -1,4 +1,4 @@
-<!-- Іконка предмета з аркуша public/market/icons; без каталогу — плитка з першою літерою назви. -->
+<!-- Іконка предмета з аркуша public/market-data/icons; без каталогу — плитка з першою літерою назви. -->
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';

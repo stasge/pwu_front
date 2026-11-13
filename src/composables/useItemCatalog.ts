@@ -23,7 +23,7 @@ const load = () => {
     return loading
 }
 
-/** Назви й іконки предметів з public/market/items.json. */
+/** Назви й іконки предметів з public/market-data/items.json. */
 export function useItemCatalog() {
     load()
 
@@ -36,7 +36,7 @@ export function useItemCatalog() {
         const sheet = Math.floor(icon / file.perSheet)
         const cell = icon % file.perSheet
         return {
-            url: `/market/icons/${sheet}.png?v=${file.v}`,
+            url: `/market-data/icons/${sheet}.png?v=${file.v}`,
             x: (cell % file.cols) * file.tile[0],
             y: Math.floor(cell / file.cols) * file.tile[1],
             tile: file.tile,

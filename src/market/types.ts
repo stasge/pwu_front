@@ -157,7 +157,7 @@ export interface ItemStats {
     sold_price: number | null
 }
 
-/** public/market/items.json (scripts/market-data/build.cjs) */
+/** public/market-data/items.json (scripts/market-data/build.cjs) */
 export interface ItemCatalogFile {
     v: string
     tile: [number, number]

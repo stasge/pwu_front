@@ -6,16 +6,16 @@ export const getLivePart = async <T>(name: LivePartName): Promise<LivePart<T>> =
 
 export const getMarketStatus = async (): Promise<MarketStatus> => (await fetchGet('market/status')).data
 
-/** Статистика за `days` днів (кеш на бекенді 5 хв). */
+/** Статистика за `days` днів (кеш на бекенді 1 хв). */
 export const getMarketStats = async (days = 30): Promise<MarketStats> => (await fetchGet('market/stats', { days })).data
 
-/** Історія цін предмета (кеш на бекенді 5 хв). */
+/** Історія цін предмета (кеш на бекенді 1 хв). */
 export const getItemStats = async (itemId: number, days = 30): Promise<ItemStats> =>
     (await fetchGet('market/item', { id: itemId, days })).data
 
 /** Назви й іконки предметів (статичний файл, генерується scripts/market-data/build.cjs). null — файлу ще немає. */
 export const getItemCatalog = async (): Promise<ItemCatalogFile | null> => {
-    const res = await fetch('/market/items.json')
+    const res = await fetch('/market-data/items.json')
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null
     return res.json()
 }

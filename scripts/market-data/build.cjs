@@ -1,5 +1,5 @@
 'use strict';
-// Item names and icons for the market page (public/market/).
+// Item names and icons for the market page (public/market-data/; not public/market: that would clash with the /market page route).
 //
 // Put into scripts/market-data/source/ (not committed):
 //   elements.data          - from the server (/home/gamed/config/elements.data)
@@ -8,8 +8,8 @@
 // Then: node scripts/market-data/build.cjs
 //
 // Output:
-//   public/market/items.json       { v, tile, cols, perSheet, items: { "<id>": ["<name>", <icon> | null] } }
-//   public/market/icons/<n>.png    icon sheets of cols x cols tiles; icon k is tile k % perSheet of sheet floor(k / perSheet)
+//   public/market-data/items.json       { v, tile, cols, perSheet, items: { "<id>": ["<name>", <icon> | null] } }
+//   public/market-data/icons/<n>.png    icon sheets of cols x cols tiles; icon k is tile k % perSheet of sheet floor(k / perSheet)
 // Only the tiles some item uses are kept, so the page loads just the sheets of the items it shows.
 //
 // Items are the records of every elements.data list with a proc_type field (as the admin panel's item search);
@@ -21,7 +21,7 @@ const { ElementsFile, parseCfg } = require('./vendor/format.cjs');
 const { decodeDds, encodePng, parseLayout } = require('./vendor/icons.cjs');
 
 const SOURCE = path.join(__dirname, 'source');
-const OUT = path.join(__dirname, '..', '..', 'public', 'market');
+const OUT = path.join(__dirname, '..', '..', 'public', 'market-data');
 const SHEET_COLS = 16; // 16 x 16 tiles per sheet (512 x 512 px for 32 px icons)
 
 const need = (name) => {
