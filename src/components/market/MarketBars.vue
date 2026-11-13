@@ -174,11 +174,4 @@ const tooltipLeft = computed(() => active.value == null ? 0 : ((active.value + 0
         b { font-weight: 700; color: #fbd298; }
     }
 }
-
-// числа на осях і в підказці — VollkornSC, як і решта чисел ринку
-.bars__scale,
-.bars__labels,
-.bars__tooltip {
-    font-family: "VollkornSC", sans-serif;
-}
 </style>

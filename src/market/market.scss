@@ -195,18 +195,10 @@
         color: var(--m-muted);
     }
 
-    // Усі числа ринку — шрифтом VollkornSC: ціни, кількості, суми, час, місця.
-    // Комірки таблиць з data-label — числові (крім продавця на аукціоні); їхні мобільні підписи лишаються Candara.
+    // Ціни — шрифтом VollkornSC (решта чисел лишається шрифтом свого блоку)
     .m-price,
-    .m-amount,
-    .m-num,
-    .m-num-b b,
-    [data-label]:not(.lots__seller) {
+    .m-amount {
         font-family: "VollkornSC", sans-serif;
-    }
-
-    [data-label]::before {
-        font-family: "Candara", sans-serif;
     }
 
     // Кольори сум монет, як у грі (кольори зняті зі скріншотів гри)
@@ -229,7 +221,7 @@
     // «Показано 1–15 з 40» під таблицею
     .m-count {
         margin: 16px 0 0;
-        font-family: "VollkornSC", sans-serif;
+        font-family: "Candara", sans-serif;
         font-size: 13px;
         color: var(--m-muted);
         text-align: center;

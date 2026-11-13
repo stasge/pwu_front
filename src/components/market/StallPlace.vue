@@ -75,7 +75,6 @@ const copy = async () => {
         border-radius: 4px;
         background: rgba(251, 210, 152, 0.1);
         color: #fadfae;
-        font-family: "VollkornSC", sans-serif;
         font-variant-numeric: tabular-nums;
         line-height: normal;
 

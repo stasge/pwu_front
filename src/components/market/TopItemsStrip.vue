@@ -49,7 +49,7 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
                     <ItemIcon :id="item.item_id" :size="28" />
                     <span class="top-strip__text">
                         <span class="top-strip__name">{{ itemName(item.item_id) }}</span>
-                        <span class="top-strip__price m-num">
+                        <span class="top-strip__price">
                             <img src="@/assets/icons/coins-icon.png" alt="">
                             <span :class="amountClass(item.avg_price)">{{ formatPrice(item.avg_price) }}</span>
                             <span class="top-strip__sold">· {{ formatPrice(item.sold) }} шт.</span>
