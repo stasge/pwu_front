@@ -5,9 +5,11 @@ import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import PriceLine from '@/components/market/PriceLine.vue';
 import SortHead from '@/components/market/SortHead.vue';
+import SourceIcon from '@/components/market/SourceIcon.vue';
 import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
@@ -266,7 +268,7 @@ const retry = () => {
                                     {{ offer.title }}
                                 </button>
                                 <span class="m-muted">
-                                    <span class="m-source" :class="`m-source--${offer.source}`">{{ offer.source === 'stalls' ? 'кіт' : 'комісійка' }}</span>
+                                    <SourceIcon :source="offer.source" :size="16" class="offers__source" />
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
                             </div>
@@ -275,13 +277,13 @@ const retry = () => {
                                 <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(offer.item.price)">{{ formatPrice(offer.item.price) }}</span>
                             </span>
                         </div>
-                        <button
+                        <MoreButton
                             v-if="group.offers.length > OFFERS_LIMIT"
-                            type="button"
                             class="offers__more"
-                            :aria-expanded="allOffers"
+                            :label="allOffers ? 'Згорнути' : `Показати ще ${group.offers.length - OFFERS_LIMIT}`"
+                            :expanded="allOffers"
                             @click="allOffers = !allOffers"
-                        >{{ allOffers ? 'Згорнути' : `Показати ще ${group.offers.length - OFFERS_LIMIT}` }}</button>
+                        />
                     </div>
 
                     <div class="history">
@@ -545,16 +547,11 @@ const retry = () => {
     &__more {
         align-self: flex-start;
         margin-top: 10px;
-        padding: 0;
-        border: none;
-        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
-        background: none;
-        color: #fbd298;
-        font-family: "Candara", sans-serif;
-        font-size: 14px;
-        transition: opacity 0.2s ease;
+    }
 
-        &:hover { opacity: 0.75; }
+    &__source {
+        margin-right: 4px;
+        transform: translateY(-1px);
     }
 
     &__row {

@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useMarketStats } from '@/composables/useMarketStats';
@@ -27,9 +28,13 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
     <section v-if="!error" class="top-strip" aria-label="Найходовіші товари за 30 днів">
         <div class="top-strip__head">
             <h2 class="top-strip__title">Найходовіші товари <span>за 30 днів</span></h2>
-            <button v-if="stats && items.length" type="button" class="top-strip__all" aria-label="Усі найходовіші товари в статистиці" @click="$emit('show-all')">
-                Більше <span aria-hidden="true">→</span>
-            </button>
+            <MoreButton
+                v-if="stats && items.length"
+                label="Більше"
+                direction="right"
+                aria-label="Усі найходовіші товари в статистиці"
+                @click="$emit('show-all')"
+            />
         </div>
         <MarketLoader v-if="!stats" text="Рахуємо..." compact class="top-strip__loader" />
         <p v-else-if="!items.length" class="top-strip__empty">Продажів ще не було</p>
@@ -69,19 +74,6 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
         margin-bottom: 10px;
     }
 
-    &__all {
-        padding: 0;
-        border: none;
-        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
-        background: none;
-        color: #fbd298;
-        font-family: "Candara", sans-serif;
-        font-size: 14px;
-        white-space: nowrap;
-        transition: opacity 0.2s ease;
-
-        &:hover { opacity: 0.75; }
-    }
 
     &__title {
         margin: 0;

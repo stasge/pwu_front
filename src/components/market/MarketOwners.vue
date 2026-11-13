@@ -4,6 +4,7 @@ import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
@@ -186,13 +187,12 @@ const noun = computed(() => props.kind === 'stalls'
                                 </span>
                             </li>
                         </ul>
-                        <button
+                        <MoreButton
                             v-if="allOf(card, side).length > SIDE_LIMIT && focusRoleid !== card.roleid"
-                            type="button"
-                            class="owner__more"
-                            :aria-expanded="isExpanded(card, side)"
+                            :label="hiddenCount(card, side) ? `Показати ще ${hiddenCount(card, side)}` : 'Згорнути'"
+                            :expanded="isExpanded(card, side)"
                             @click="toggleSide(card, side)"
-                        >{{ hiddenCount(card, side) ? `Показати ще ${hiddenCount(card, side)}` : 'Згорнути' }}</button>
+                        />
                     </div>
                 </template>
                 <p v-if="!card.items.length" class="m-muted">Позицій немає</p>
@@ -287,20 +287,6 @@ const noun = computed(() => props.kind === 'stalls'
         overflow-wrap: anywhere;
     }
 
-    &__more {
-        align-self: flex-start;
-        margin-top: 2px;
-        padding: 0;
-        border: none;
-        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
-        background: none;
-        color: #fbd298;
-        font-family: "Candara", sans-serif;
-        font-size: 14px;
-        transition: opacity 0.2s ease;
-
-        &:hover { opacity: 0.75; }
-    }
 
     p { margin: 0; }
 }
