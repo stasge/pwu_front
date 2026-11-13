@@ -133,7 +133,9 @@ const summary = computed(() => status.value && [
 
             <!-- На телефоні вкладки гортаються: тіні й стрілки по краях показують, що там є ще -->
             <div class="market__tabs-wrap" :class="{ 'can-left': tabsHint.canLeft.value, 'can-right': tabsHint.canRight.value }">
-                <button type="button" class="market__tabs-arrow market__tabs-arrow--left" tabindex="-1" aria-hidden="true" @click="scrollTabs(-1)">‹</button>
+                <button type="button" class="market__tabs-arrow market__tabs-arrow--left" tabindex="-1" aria-hidden="true" @click="scrollTabs(-1)">
+                    <svg viewBox="0 0 8 14" width="8" height="14"><path d="M7 1L1 7l6 6" /></svg>
+                </button>
                 <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
                     <button
                         v-for="t of TABS"
@@ -145,7 +147,9 @@ const summary = computed(() => status.value && [
                         @click="setTab(t.id)"
                     >{{ t.label }}</button>
                 </div>
-                <button type="button" class="market__tabs-arrow market__tabs-arrow--right" tabindex="-1" aria-hidden="true" @click="scrollTabs(1)">›</button>
+                <button type="button" class="market__tabs-arrow market__tabs-arrow--right" tabindex="-1" aria-hidden="true" @click="scrollTabs(1)">
+                    <svg viewBox="0 0 8 14" width="8" height="14"><path d="M1 1l6 6-6 6" /></svg>
+                </button>
             </div>
 
             <MarketItems v-if="tab === 'items'" v-model:query="itemsQuery" @open-owner="openOwner" />
@@ -316,8 +320,16 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         padding: 0;
         border: none;
         color: #fbd298;
-        font-size: 26px;
-        line-height: 1;
+
+        // SVG-шеврон замість символу ‹ › — рівно по центру висоти смуги
+        svg {
+            display: block;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
 
         &--left {
             left: 0;

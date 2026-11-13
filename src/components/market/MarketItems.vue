@@ -189,7 +189,7 @@ const retry = () => {
 <template>
     <section class="m-panel">
         <div class="m-toolbar">
-            <div class="m-switch" role="group" aria-label="Тип пропозицій">
+            <div class="m-switch side-switch" role="group" aria-label="Тип пропозицій">
                 <button type="button" :class="{ active: side === 'sell' }" @click="side = 'sell'">Продають</button>
                 <button type="button" :class="{ active: side === 'buy' }" @click="side = 'buy'">Скуповують</button>
             </div>
@@ -201,7 +201,9 @@ const retry = () => {
                 @click="onlyFavorites = !onlyFavorites"
             >
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z" /></svg>
-                Обране<span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
+                <!-- на телефоні лише іконка, щоб кнопка вмістилась у рядок із «Продають / Скуповують» -->
+                <span class="fav-toggle__label">Обране</span>
+                <span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
             </button>
             <input v-model="search" type="search" class="m-search" placeholder="Назва або ID предмета" aria-label="Пошук предмета">
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
@@ -448,12 +450,42 @@ const retry = () => {
     }
 }
 
+// На телефоні «Продають / Скуповують» і зірочка «Обране» — в один рядок
+@media (max-width: 767px) {
+    .side-switch {
+        flex: 1 1 0;
+        min-width: 0;
+
+        button {
+            flex: 1 1 0;
+            min-width: 0;
+            padding: 0 6px;
+            font-size: 15px;
+        }
+    }
+}
+
 .fav-toggle {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     height: 40px;
     padding: 0 14px;
+
+    @media (max-width: 767px) {
+        flex-shrink: 0;
+        padding: 0 11px;
+
+        .fav-toggle__label {
+            // лишається для читалок екрана, візуально прихована
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            white-space: nowrap;
+        }
+    }
     border: 1px solid rgba(248, 248, 248, 0.1);
     border-radius: 5px;
     background: rgba(0, 0, 0, 0.4);

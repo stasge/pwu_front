@@ -117,6 +117,8 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
 
         > .m-price { justify-content: flex-start; }
         .rating__gold-head { text-align: left; }
+        // «Продано, шт.» — ліворуч, як і суми поруч
+        > p:nth-child(3) { text-align: left; }
 
         &--head {
             min-height: 44px;
