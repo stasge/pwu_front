@@ -17,7 +17,7 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
     >
         <span class="more__label">{{ label }}</span>
         <span class="more__icon" aria-hidden="true">
-            <svg viewBox="0 0 10 10" width="10" height="10"><path d="M2 3.5l3 3 3-3" /></svg>
+            <svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 3.5l3 3 3-3" /></svg>
         </span>
     </button>
 </template>
@@ -25,21 +25,22 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
 .more {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 0;
+    gap: 6px;
+    padding: 2px 0;
     border: none;
     background: none;
-    color: #fbd298;
-    font-family: "VollkornSC", sans-serif;
-    font-size: 14px;
+    // спокійніший за золоті заголовки «Продає / Скуповує», щоб не сперечатися з ними
+    color: rgba(248, 248, 248, 0.55);
+    font-family: "Candara", sans-serif;
+    font-size: 13px;
     line-height: normal;
-    letter-spacing: 0.02em;
+    transition: color 0.2s ease;
     white-space: nowrap;
 
     &__label {
         position: relative;
 
-        // тонка золота лінія, що розтягується при наведенні
+        // тонка лінія кольору тексту, що розтягується при наведенні
         &::after {
             content: '';
             position: absolute;
@@ -47,7 +48,7 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
             right: 0;
             bottom: -2px;
             height: 1px;
-            background: linear-gradient(90deg, #fbd298, rgba(251, 210, 152, 0));
+            background: linear-gradient(90deg, currentColor, rgba(248, 248, 248, 0));
             transform: scaleX(0.35);
             transform-origin: left;
             transition: transform 0.25s ease;
@@ -58,9 +59,9 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 18px;
-        height: 18px;
-        border: 1px solid rgba(251, 210, 152, 0.35);
+        width: 15px;
+        height: 15px;
+        border: 1px solid rgba(248, 248, 248, 0.25);
         border-radius: 50%;
         transition: transform 0.25s ease, background 0.2s ease, border-color 0.2s ease;
 
@@ -77,11 +78,13 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
     &--expanded .more__icon { transform: rotate(180deg); }
 
     &:hover {
+        color: #f8f8f8;
+
         .more__label::after { transform: scaleX(1); }
 
         .more__icon {
-            border-color: rgba(251, 210, 152, 0.8);
-            background: rgba(251, 210, 152, 0.12);
+            border-color: rgba(248, 248, 248, 0.6);
+            background: rgba(248, 248, 248, 0.08);
         }
     }
 
