@@ -97,7 +97,7 @@ export interface TopItem {
     sold: number
     gold: number
     avg_price: number
-    /** середній час від відкриття кота до продажу, хв; null — продажів у котах не було */
+    /** середній час від відкриття кота / сесії комісійки до продажу, хв; null — невідомо */
     avg_minutes: number | null
 }
 
@@ -151,7 +151,7 @@ export interface ItemStats {
     item_id: number
     days: number
     daily: ItemDailyPrice[]
-    /** середня запитувана ціна в котах, null — немає даних */
+    /** середня запитувана ціна в котах і комісійках, null — немає даних */
     ask_price: number | null
     /** середня ціна всіх продажів, null — немає даних */
     sold_price: number | null

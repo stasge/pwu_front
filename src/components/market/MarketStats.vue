@@ -82,7 +82,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
 
         <section id="market-top-items" class="m-panel stats__top-items">
             <h2 class="m-panel__title">Найходовіші товари</h2>
-            <p class="m-panel__hint">Продажі в котах і комісійних магазинах за 30 днів; натисніть заголовок колонки, щоб змінити сортування. Час до продажу — від відкриття кота.</p>
+            <p class="m-panel__hint">Продажі в котах і комісійних магазинах за 30 днів; натисніть заголовок колонки, щоб змінити сортування. Час до продажу — від відкриття кота чи виставлення товару в комісійку.</p>
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <div class="top">
                 <div class="top__row top__row--head">

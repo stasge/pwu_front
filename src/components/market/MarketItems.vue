@@ -291,7 +291,7 @@ const retry = () => {
                                     <b :class="amountClass(stats.sold_price)">{{ formatPrice(stats.sold_price) }}</b>
                                 </p>
                                 <p v-if="stats.ask_price != null">
-                                    <span class="m-muted">Просять у котах у середньому</span>
+                                    <span class="m-muted">Просять у середньому</span>
                                     <b :class="amountClass(stats.ask_price)">{{ formatPrice(stats.ask_price) }}</b>
                                 </p>
                             </div>
