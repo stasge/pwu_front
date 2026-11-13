@@ -1,4 +1,4 @@
-<!-- Вкладка «Рейтинг торговців»: хто заробив у котах і комісійних магазинах найбільше монет за 30 днів. -->
+<!-- Вкладка «Лідери ринку»: хто заробив у котах і комісійних магазинах найбільше монет за 30 днів. -->
 <script setup lang="ts">
 import Corners from '@/components/base/Corners.vue';
 import { computed } from 'vue';
@@ -52,15 +52,15 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
 <template>
     <section class="m-panel">
         <Corners />
-        <h2 class="m-panel__title">Рейтинг торговців</h2>
+        <h2 class="m-panel__title">Лідери ринку</h2>
         <p class="m-panel__hint">Хто заробив найбільше монет за останні 30 днів. Враховуються продажі в котах і комісійних магазинах.</p>
 
         <div v-if="!stats" class="m-state">
             <template v-if="error">
-                <p>Не вдалося завантажити рейтинг</p>
+                <p>Не вдалося завантажити лідерів ринку</p>
                 <button type="button" class="m-link" @click="load">Спробувати ще раз</button>
             </template>
-            <MarketLoader v-else text="Рахуємо рейтинг..." />
+            <MarketLoader v-else text="Рахуємо лідерів..." />
         </div>
         <div v-else-if="!traders.length" class="m-state">За останні 30 днів продажів не було</div>
         <div v-else class="rating">

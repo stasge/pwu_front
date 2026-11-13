@@ -24,7 +24,7 @@ const TABS: { id: Tab; label: string }[] = [
     { id: 'shops', label: 'Комісійні магазини' },
     { id: 'auction', label: 'Аукціон' },
     { id: 'exchange', label: 'Обмін золота' },
-    { id: 'traders', label: 'Рейтинг торговців' },
+    { id: 'traders', label: 'Лідери ринку' },
     { id: 'stats', label: 'Статистика' },
 ]
 
