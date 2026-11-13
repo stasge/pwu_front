@@ -114,7 +114,7 @@
         color: var(--side);
         font-family: "VollkornSC", sans-serif;
         font-size: 14px;
-        line-height: 1;
+        line-height: normal;
         letter-spacing: 0.02em;
         white-space: nowrap;
 
@@ -129,13 +129,14 @@
 
         &__count {
             min-width: 20px;
-            padding: 2px 6px;
+            padding: 0 6px;
             border-radius: 99px;
             background: var(--side-soft);
-            font-family: "Candara", sans-serif;
+            font-family: "VollkornSC", sans-serif;
             font-size: 11px;
             letter-spacing: 0;
             text-align: center;
+            line-height: normal;
         }
 
         &::after {
