@@ -560,10 +560,10 @@ const retry = () => {
         border-radius: 99px;
         background: rgba(251, 210, 152, 0.15);
         color: #fbd298;
-        font-family: "Candara", sans-serif;
+        font-family: "VollkornSC", sans-serif;
         font-size: 12px;
         text-align: center;
-        line-height: 99%;
+        line-height: normal;
     }
 }
 
