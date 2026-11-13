@@ -39,6 +39,10 @@ const router = createRouter({
     if (to.path === from.path && to.query.clan !== from.query.clan) {
       return false;
     }
+    // вкладки ринку живуть у ?tab= — перемикання не повинно кидати сторінку нагору
+    if (to.name === "market" && from.name === "market") {
+      return false;
+    }
     if (to.hash) {
       return {
         el: to.hash,

@@ -26,7 +26,7 @@ const sort = useTableSort([
     { key: 'sold', label: 'Продано, шт.' },
     { key: 'gold', label: 'Монет' },
     { key: 'minutes', label: 'Продається за', first: 'asc' },
-] as const, 'gold')
+] as const, 'sold')
 const col = (key: typeof sort.columns[number]['key']) => sort.columns.find(c => c.key === key)!
 
 const topItems = computed(() => sort.apply(stats.value?.top_items ?? [], {
@@ -80,9 +80,9 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
             <MarketBars :bars="hourlyBars" :label-every="3" :format-value="formatCompact" />
         </section>
 
-        <section class="m-panel">
+        <section id="market-top-items" class="m-panel stats__top-items">
             <h2 class="m-panel__title">Найходовіші товари</h2>
-            <p class="m-panel__hint">За обігом монет у котах і комісійних магазинах; час до продажу — від відкриття кота.</p>
+            <p class="m-panel__hint">Продажі в котах і комісійних магазинах за 30 днів; натисніть заголовок колонки, щоб змінити сортування. Час до продажу — від відкриття кота.</p>
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <div class="top">
                 <div class="top__row top__row--head">

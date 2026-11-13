@@ -11,6 +11,7 @@ import MarketOwners from '@/components/market/MarketOwners.vue';
 import MarketStats from '@/components/market/MarketStats.vue';
 import MarketTraders from '@/components/market/MarketTraders.vue';
 import TopItemsStrip from '@/components/market/TopItemsStrip.vue';
+import { useScrollHint } from '@/composables/useScrollHint';
 import { getMarketStatus } from '@/market/api';
 import { formatPrice } from '@/market/format';
 import type { MarketStatus } from '@/market/types';
@@ -48,6 +49,24 @@ const revealTab = () => nextTick(() => {
 })
 watch(tab, revealTab)
 onMounted(revealTab)
+
+const tabsHint = useScrollHint(tabsRef)
+const scrollTabs = (direction: 1 | -1) => {
+    tabsRef.value?.scrollBy({ left: direction * 160, behavior: 'smooth' })
+}
+
+// «Усі» біля найходовіших товарів: повний список у статистиці
+const showAllTopItems = async () => {
+    await setTab('stats')
+    // секція з'являється після завантаження статистики — чекаємо на неї
+    let tries = 0
+    const scroll = () => {
+        const el = document.getElementById('market-top-items')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        else if (tries++ < 40) setTimeout(scroll, 100)
+    }
+    nextTick(scroll)
+}
 
 // Перехід із «Товарів» до конкретного кота або магазину
 const focus = ref<{ stalls: number | null; shops: number | null }>({ stalls: null, shops: null })
@@ -109,19 +128,24 @@ const summary = computed(() => status.value && [
                     </button>
                 </div>
 
-                <TopItemsStrip @pick="pickTopItem" />
+                <TopItemsStrip @pick="pickTopItem" @show-all="showAllTopItems" />
             </section>
 
-            <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
-                <button
-                    v-for="t of TABS"
-                    :key="t.id"
-                    type="button"
-                    role="tab"
-                    :aria-selected="tab === t.id"
-                    :class="{ active: tab === t.id }"
-                    @click="setTab(t.id)"
-                >{{ t.label }}</button>
+            <!-- На телефоні вкладки гортаються: тіні й стрілки по краях показують, що там є ще -->
+            <div class="market__tabs-wrap" :class="{ 'can-left': tabsHint.canLeft.value, 'can-right': tabsHint.canRight.value }">
+                <button type="button" class="market__tabs-arrow market__tabs-arrow--left" tabindex="-1" aria-hidden="true" @click="scrollTabs(-1)">‹</button>
+                <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
+                    <button
+                        v-for="t of TABS"
+                        :key="t.id"
+                        type="button"
+                        role="tab"
+                        :aria-selected="tab === t.id"
+                        :class="{ active: tab === t.id }"
+                        @click="setTab(t.id)"
+                    >{{ t.label }}</button>
+                </div>
+                <button type="button" class="market__tabs-arrow market__tabs-arrow--right" tabindex="-1" aria-hidden="true" @click="scrollTabs(1)">›</button>
             </div>
 
             <MarketItems v-if="tab === 'items'" v-model:query="itemsQuery" @open-owner="openOwner" />
@@ -272,7 +296,55 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
     }
 
 
-    // На широкому екрані вкладки переносяться, на телефоні гортаються вбік
+    // Обгортка вкладок: тіні й стрілки по краях, коли є що гортати (лише телефон)
+    &__tabs-wrap {
+        position: relative;
+        max-width: 100%;
+
+        @media (max-width: 767px) {
+            align-self: stretch;
+        }
+    }
+
+    &__tabs-arrow {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        z-index: 2;
+        display: none;
+        width: 36px;
+        padding: 0;
+        border: none;
+        color: #fbd298;
+        font-size: 26px;
+        line-height: 1;
+
+        &--left {
+            left: 0;
+            justify-content: flex-start;
+            padding-left: 6px;
+            border-radius: 5px 0 0 5px;
+            background: linear-gradient(90deg, rgba(26, 26, 26, 1) 35%, rgba(26, 26, 26, 0));
+        }
+
+        &--right {
+            right: 0;
+            justify-content: flex-end;
+            padding-right: 6px;
+            border-radius: 0 5px 5px 0;
+            background: linear-gradient(270deg, rgba(26, 26, 26, 1) 35%, rgba(26, 26, 26, 0));
+        }
+
+        @media (max-width: 767px) {
+            .can-left &--left,
+            .can-right &--right {
+                display: flex;
+                align-items: center;
+                animation: tabs-hint 1.6s ease-in-out 2;
+            }
+        }
+    }
+
     &__tabs {
         flex-wrap: wrap;
         justify-content: center;
@@ -299,10 +371,11 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
                 font-size: 15px;
             }
         }
-
-        @media (max-width: 767px) {
-            align-self: stretch;
-        }
     }
+}
+
+@keyframes tabs-hint {
+    0%, 100% { transform: translateX(0); }
+    50% { transform: translateX(3px); }
 }
 </style>

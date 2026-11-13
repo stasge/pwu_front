@@ -9,7 +9,11 @@ import { amountClass, formatPrice } from '@/market/format';
 
 const LIMIT = 8
 
-defineEmits<{ (e: 'pick', name: string): void }>()
+defineEmits<{
+    (e: 'pick', name: string): void
+    /** «Усі» — повний список у статистиці */
+    (e: 'show-all'): void
+}>()
 
 const { stats, error } = useMarketStats()
 const { itemName } = useItemCatalog()
@@ -21,7 +25,12 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
 </script>
 <template>
     <section v-if="!error" class="top-strip" aria-label="Найходовіші товари за 30 днів">
-        <h2 class="top-strip__title">Найходовіші товари <span>за 30 днів</span></h2>
+        <div class="top-strip__head">
+            <h2 class="top-strip__title">Найходовіші товари <span>за 30 днів</span></h2>
+            <button v-if="stats && items.length" type="button" class="top-strip__all" @click="$emit('show-all')">
+                Усі товари в статистиці <span aria-hidden="true">→</span>
+            </button>
+        </div>
         <MarketLoader v-if="!stats" text="Рахуємо..." compact class="top-strip__loader" />
         <p v-else-if="!items.length" class="top-strip__empty">Продажів ще не було</p>
         <ul v-else class="top-strip__list">
@@ -51,8 +60,31 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
     width: 100%;
     margin-top: 24px;
 
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+        margin-bottom: 10px;
+    }
+
+    &__all {
+        padding: 0;
+        border: none;
+        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
+        background: none;
+        color: #fbd298;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+
+        &:hover { opacity: 0.75; }
+    }
+
     &__title {
-        margin: 0 0 10px;
+        margin: 0;
         font-size: 16px;
         font-weight: 400;
         letter-spacing: -0.02em;
