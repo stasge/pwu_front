@@ -32,7 +32,13 @@ const copy = async () => {
 </script>
 <template>
     <span v-if="coords" class="place">
-        <span class="place__coords">{{ coords }}</span>
+        <span class="place__coords">
+            <svg viewBox="0 0 12 14" width="9" height="11" aria-hidden="true">
+                <path d="M6 13s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C1.5 8.8 6 13 6 13z" />
+                <circle cx="6" cy="5.5" r="1.6" />
+            </svg>
+            {{ coords }}
+        </span>
         <button
             type="button"
             class="place__copy"
@@ -59,8 +65,25 @@ const copy = async () => {
     gap: 4px;
     white-space: nowrap;
 
+    // координати виділені: світло-золотий текст на легкій підкладці з міткою на мапі
     &__coords {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 7px;
+        border: 1px solid rgba(251, 210, 152, 0.25);
+        border-radius: 4px;
+        background: rgba(251, 210, 152, 0.1);
+        color: #fadfae;
         font-variant-numeric: tabular-nums;
+        line-height: normal;
+
+        svg {
+            flex-shrink: 0;
+
+            path { fill: currentColor; }
+            circle { fill: #1a1a1a; }
+        }
     }
 
     &__copy {
