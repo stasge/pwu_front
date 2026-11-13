@@ -131,11 +131,8 @@ const summary = computed(() => status.value && [
                 <TopItemsStrip @pick="pickTopItem" @show-all="showAllTopItems" />
             </section>
 
-            <!-- На телефоні вкладки гортаються: тіні й стрілки по краях показують, що там є ще -->
-            <div class="market__tabs-wrap" :class="{ 'can-left': tabsHint.canLeft.value, 'can-right': tabsHint.canRight.value }">
-                <button type="button" class="market__tabs-arrow market__tabs-arrow--left" tabindex="-1" aria-hidden="true" @click="scrollTabs(-1)">
-                    <svg viewBox="0 0 8 14" width="8" height="14"><path d="M7 1L1 7l6 6" /></svg>
-                </button>
+            <!-- На телефоні вкладки гортаються: стрілка з тінню праворуч показує, що там є ще -->
+            <div class="market__tabs-wrap" :class="{ 'can-right': tabsHint.canRight.value }">
                 <div ref="tabsRef" class="market__tabs m-switch" role="tablist">
                     <button
                         v-for="t of TABS"
@@ -331,14 +328,6 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
             stroke-linejoin: round;
         }
 
-        &--left {
-            left: 0;
-            justify-content: flex-start;
-            padding-left: 6px;
-            border-radius: 5px 0 0 5px;
-            background: linear-gradient(90deg, rgba(26, 26, 26, 1) 35%, rgba(26, 26, 26, 0));
-        }
-
         &--right {
             right: 0;
             justify-content: flex-end;
@@ -348,7 +337,6 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         }
 
         @media (max-width: 767px) {
-            .can-left &--left,
             .can-right &--right {
                 display: flex;
                 align-items: center;
