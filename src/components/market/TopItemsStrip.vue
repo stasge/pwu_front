@@ -27,8 +27,8 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
     <section v-if="!error" class="top-strip" aria-label="Найходовіші товари за 30 днів">
         <div class="top-strip__head">
             <h2 class="top-strip__title">Найходовіші товари <span>за 30 днів</span></h2>
-            <button v-if="stats && items.length" type="button" class="top-strip__all" @click="$emit('show-all')">
-                Усі товари в статистиці <span aria-hidden="true">→</span>
+            <button v-if="stats && items.length" type="button" class="top-strip__all" aria-label="Усі найходовіші товари в статистиці" @click="$emit('show-all')">
+                Більше <span aria-hidden="true">→</span>
             </button>
         </div>
         <MarketLoader v-if="!stats" text="Рахуємо..." compact class="top-strip__loader" />
