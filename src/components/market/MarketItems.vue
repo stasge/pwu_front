@@ -175,6 +175,12 @@ const toggle = (id: number) => {
     openedId.value = openedId.value === id ? null : id
 }
 
+// Пропозиції розкритого предмета: перші OFFERS_LIMIT, решта під «Показати ще»
+const OFFERS_LIMIT = 5
+const allOffers = ref(false)
+watch(openedId, () => { allOffers.value = false })
+const shownOffers = (group: ItemGroup) => allOffers.value ? group.offers : group.offers.slice(0, OFFERS_LIMIT)
+
 const retry = () => {
     stalls.load()
     shops.load()
@@ -250,7 +256,7 @@ const retry = () => {
                 <div v-if="openedId === group.item_id" class="items__details">
                     <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
                     <div v-else class="offers">
-                        <div v-for="offer of group.offers" :key="`${offer.source}-${offer.roleid}-${offer.item.pos}`" class="offers__row">
+                        <div v-for="offer of shownOffers(group)" :key="`${offer.source}-${offer.roleid}-${offer.item.pos}`" class="offers__row">
                             <div class="offers__stall">
                                 <button type="button" class="m-link" @click="emit('open-owner', offer.source, offer.roleid)">
                                     {{ offer.title }}
@@ -265,6 +271,13 @@ const retry = () => {
                                 <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(offer.item.price)">{{ formatPrice(offer.item.price) }}</span>
                             </span>
                         </div>
+                        <button
+                            v-if="group.offers.length > OFFERS_LIMIT"
+                            type="button"
+                            class="offers__more"
+                            :aria-expanded="allOffers"
+                            @click="allOffers = !allOffers"
+                        >{{ allOffers ? 'Згорнути' : `Показати ще ${group.offers.length - OFFERS_LIMIT}` }}</button>
                     </div>
 
                     <div class="history">
@@ -492,12 +505,23 @@ const retry = () => {
     display: flex;
     flex-direction: column;
     align-self: start;
-    max-height: 280px;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(248, 248, 248, 0.35) transparent;
     font-family: "Candara", sans-serif;
     font-size: 14px;
+
+    &__more {
+        align-self: flex-start;
+        margin-top: 10px;
+        padding: 0;
+        border: none;
+        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
+        background: none;
+        color: #fbd298;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        transition: opacity 0.2s ease;
+
+        &:hover { opacity: 0.75; }
+    }
 
     &__row {
         display: grid;
