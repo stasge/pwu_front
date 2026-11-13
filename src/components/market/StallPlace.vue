@@ -75,14 +75,16 @@ const copy = async () => {
         border-radius: 4px;
         background: rgba(251, 210, 152, 0.1);
         color: #fadfae;
+        font-family: "VollkornSC", sans-serif;
         font-variant-numeric: tabular-nums;
         line-height: normal;
 
+        // червоний маркер локації, як мітка на мапі
         svg {
             flex-shrink: 0;
 
-            path { fill: currentColor; }
-            circle { fill: #1a1a1a; }
+            path { fill: #e5484d; }
+            circle { fill: #2a1414; }
         }
     }
 
