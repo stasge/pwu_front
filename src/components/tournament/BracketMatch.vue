@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import {
     buildMatchAnnounce,
+    bracketMatchWinner,
+    bracketSlotPending,
     isDisqualified,
-    resolveMatchWinner,
     setBracketScore,
     stepBracketScore,
     teamLabel,
@@ -23,14 +24,18 @@ const props = defineProps<{
 const { run, copyText } = useTournamentAction()
 
 const tour = computed(() => props.data.tournaments[props.cat])
-const winner = computed(() => resolveMatchWinner(props.match))
+const winner = computed(() => bracketMatchWinner(tour.value.bracket, props.match))
 const ready = computed(() => !!props.match.p1 && !!props.match.p2)
+
+/** Порожній слот: TBD — суперник ще визначається, bye/— — суперника не буде */
+const emptyName = (side: 'p1' | 'p2', other: string | null, byeName: string) =>
+    !other || bracketSlotPending(tour.value.bracket, props.match, side) ? 'TBD' : byeName
 
 const sides = computed(() => {
     const { p1, p2 } = props.match
     return [
-        { side: 1 as const, id: p1, name: p1 ? teamLabel(props.data, props.cat, p1) : p2 ? '—' : 'TBD', score: props.match.score1 },
-        { side: 2 as const, id: p2, name: p2 ? teamLabel(props.data, props.cat, p2) : p1 ? 'bye' : 'TBD', score: props.match.score2 },
+        { side: 1 as const, id: p1, name: p1 ? teamLabel(props.data, props.cat, p1) : emptyName('p1', p2, '—'), score: props.match.score1 },
+        { side: 2 as const, id: p2, name: p2 ? teamLabel(props.data, props.cat, p2) : emptyName('p2', p1, 'bye'), score: props.match.score2 },
     ]
 })
 

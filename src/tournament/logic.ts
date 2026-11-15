@@ -117,6 +117,8 @@ export function normalizeData(raw: any): TournamentData {
             bracket: t.bracket || null,
             disqualified: Array.isArray(t.disqualified) ? t.disqualified : [],
         }
+        // перераховуємо просування в сітці — виправляє стани, збережені старою логікою
+        propagateBracket(base.tournaments[cat])
     }
 
     if (raw.randomizer) {
@@ -572,10 +574,55 @@ function resetSlot(match: Match, side: 'p1' | 'p2', value: string | null) {
     delete match.forfeit
 }
 
+/** Слот матчу в раунді r колись отримає команду (у першому раунді — лише якщо вона вже там) */
+function slotAlive(rounds: Match[][], r: number, mi: number, side: 'p1' | 'p2'): boolean {
+    const match = rounds[r]?.[mi]
+    if (!match) return false
+    if (match[side]) return true
+    if (r === 0) return false
+    const feeder = mi * 2 + (side === 'p2' ? 1 : 0)
+    return slotAlive(rounds, r - 1, feeder, 'p1') || slotAlive(rounds, r - 1, feeder, 'p2')
+}
+
+function locateMatch(bracket: Bracket, match: Match) {
+    for (let r = 0; r < bracket.rounds.length; r++) {
+        const mi = bracket.rounds[r].indexOf(match)
+        if (mi >= 0) return { r, mi }
+    }
+    return null
+}
+
+/**
+ * Порожній слот сітки, у який команда ще прийде (суперник не визначений) —
+ * на відміну від справжнього bye, де суперника не буде взагалі.
+ */
+export function bracketSlotPending(bracket: Bracket | null | undefined, match: Match, side: 'p1' | 'p2') {
+    if (!bracket || match[side]) return false
+    if (match === bracket.thirdPlace) {
+        const semis = bracket.rounds.length >= 2 ? bracket.rounds[bracket.rounds.length - 2] : null
+        const si = side === 'p1' ? 0 : 1
+        const semi = semis?.length === 2 ? semis[si] : null
+        if (!semi) return false
+        const sr = bracket.rounds.length - 2
+        // лузер буде, лише якщо в півфіналі зійдуться дві команди
+        return slotAlive(bracket.rounds, sr, si, 'p1') && slotAlive(bracket.rounds, sr, si, 'p2')
+    }
+    const loc = locateMatch(bracket, match)
+    if (!loc || loc.r === 0) return false
+    return slotAlive(bracket.rounds, loc.r, loc.mi, side)
+}
+
+/** Переможець матчу сітки: прохід без суперника — лише якщо суперника справді не буде */
+export function bracketMatchWinner(bracket: Bracket | null | undefined, match: Match | null | undefined): string | null {
+    if (!match) return null
+    if (bracket && (bracketSlotPending(bracket, match, 'p1') || bracketSlotPending(bracket, match, 'p2'))) return null
+    return resolveMatchWinner(match)
+}
+
 function propagateBracketOnce(bracket: Bracket) {
     const { rounds, thirdPlace } = bracket
     for (let r = 0; r < rounds.length; r++) {
-        for (const match of rounds[r]) match.winner = resolveMatchWinner(match)
+        for (const match of rounds[r]) match.winner = bracketMatchWinner(bracket, match)
         if (r < rounds.length - 1) {
             const next = rounds[r + 1]
             for (let i = 0; i < next.length; i++) {
@@ -587,11 +634,11 @@ function propagateBracketOnce(bracket: Bracket) {
     if (rounds.length >= 2) {
         const semis = rounds[rounds.length - 2]
         if (semis.length === 2) {
-            resetSlot(thirdPlace, 'p1', resolveMatchLoser(semis[0]))
-            resetSlot(thirdPlace, 'p2', resolveMatchLoser(semis[1]))
+            resetSlot(thirdPlace, 'p1', semis[0].winner ? resolveMatchLoser(semis[0]) : null)
+            resetSlot(thirdPlace, 'p2', semis[1].winner ? resolveMatchLoser(semis[1]) : null)
         }
     }
-    thirdPlace.winner = resolveMatchWinner(thirdPlace)
+    thirdPlace.winner = bracketMatchWinner(bracket, thirdPlace)
 }
 
 function propagateBracket(tour: CategoryTournament) {
@@ -639,9 +686,9 @@ export function podium(tour: CategoryTournament) {
     const bracket = tour.bracket
     if (!bracket) return null
     const final = bracket.rounds[bracket.rounds.length - 1]?.[0]
-    const first = resolveMatchWinner(final)
+    const first = bracketMatchWinner(bracket, final)
     if (!first) return null
-    return { first, second: resolveMatchLoser(final), third: resolveMatchWinner(bracket.thirdPlace) }
+    return { first, second: resolveMatchLoser(final), third: bracketMatchWinner(bracket, bracket.thirdPlace) }
 }
 
 /** Категорію завершено: зіграно і фінал, і бій за 3 місце */
@@ -1241,7 +1288,7 @@ function fitAnnounceText(compose: () => string, parts: Record<string, string>, m
 }
 
 function buildFinalAnnounce(data: TournamentData, cat: Category, match: Match) {
-    const winnerId = resolveMatchWinner(match)
+    const winnerId = match.p1 && match.p2 ? resolveMatchWinner(match) : null
     const { s1, s2 } = matchAnnounceScores(match)
     if (winnerId) {
         const score = winnerId === match.p1 ? `${Number(s1)}:${Number(s2)}` : `${Number(s2)}:${Number(s1)}`

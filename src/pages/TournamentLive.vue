@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue'
 import { useTournamentLive } from '@/composables/useTournamentLive'
 import { useUserStore } from '@/stores/userStore'
-import { CATEGORIES, categoryFinished, formatLabel } from '@/tournament/logic'
+import { CATEGORIES, categoryFinished, formatLabel, getPlayers } from '@/tournament/logic'
 import type { Category } from '@/tournament/types'
 import CategoryBoard from '@/components/tournament/CategoryBoard.vue'
+import RegisteredPlayers from '@/components/tournament/RegisteredPlayers.vue'
 import '@/tournament/theme.scss'
 
 const REFRESH_MS = 5000
@@ -12,23 +13,30 @@ const REFRESH_MS = 5000
 const userStore = useUserStore()
 const { status, data, updatedAt, loaded } = useTournamentLive(REFRESH_MS)
 
-/**
- * Глядачам показуємо лише категорії зі сформованим турніром. Реєстрація до формування —
- * чернетка адміна (там можуть лишатись склади з минулого турніру).
- */
-const activeCategories = computed(() =>
-    CATEGORIES.filter((c) => {
-        const tour = data.value?.tournaments[c]
-        return !!tour && (tour.groups.length > 0 || !!tour.bracket)
-    })
-)
+const tourFormed = (c: Category) => {
+    const tour = data.value?.tournaments[c]
+    return !!tour && (tour.groups.length > 0 || !!tour.bracket)
+}
+const registeredCount = (c: Category) => (data.value ? getPlayers(data.value, c).length : 0)
+
+/** Глядачам — категорії зі сформованим турніром або з уже зареєстрованими гравцями */
+const activeCategories = computed(() => CATEGORIES.filter((c) => tourFormed(c) || registeredCount(c) > 0))
 
 const selected = ref<Category | null>(null)
 const cat = computed<Category | null>(() =>
     selected.value && activeCategories.value.includes(selected.value) ? selected.value : activeCategories.value[0] ?? null
 )
 
+/** Вкладка: групи/сітка або список зареєстрованих. До формування турніру — лише реєстрація */
+const view = ref<'tournament' | 'players'>('tournament')
+const activeView = computed(() => (cat.value && tourFormed(cat.value) ? view.value : 'players'))
+
 const catLabel = (c: Category) => (c === '90-98' ? '90–98' : c)
+const catHint = (c: Category) => {
+    if (!data.value) return ''
+    if (categoryFinished(data.value.tournaments[c])) return '🏆 завершено'
+    return tourFormed(c) ? formatLabel(data.value, c) : 'реєстрація'
+}
 
 const updatedLabel = computed(() => {
     if (!updatedAt.value) return ''
@@ -60,9 +68,24 @@ const updatedLabel = computed(() => {
                     class="app-nav__btn"
                     :class="{ 'is-active': cat === c }"
                     @click="selected = c"
-                >{{ catLabel(c) }} <small>{{ categoryFinished(data.tournaments[c]) ? '🏆 завершено' : formatLabel(data, c) }}</small></button>
+                >{{ catLabel(c) }} <small>{{ catHint(c) }}</small></button>
             </nav>
-            <CategoryBoard :key="cat" :data="data" :cat="cat" />
+            <nav v-if="tourFormed(cat)" class="app-nav" aria-label="Розділи">
+                <button
+                    type="button"
+                    class="app-nav__btn"
+                    :class="{ 'is-active': activeView === 'tournament' }"
+                    @click="view = 'tournament'"
+                >Турнір</button>
+                <button
+                    type="button"
+                    class="app-nav__btn"
+                    :class="{ 'is-active': activeView === 'players' }"
+                    @click="view = 'players'"
+                >Зареєстровані <small>{{ registeredCount(cat) }}</small></button>
+            </nav>
+            <CategoryBoard v-if="activeView === 'tournament'" :key="cat" :data="data" :cat="cat" />
+            <RegisteredPlayers v-else :key="`reg-${cat}`" :data="data" :cat="cat" />
         </template>
 
         <div v-else-if="data" class="empty-state tournament-live__empty">Реєстрація триває — турнір скоро почнеться.</div>
