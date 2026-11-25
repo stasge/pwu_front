@@ -16,7 +16,7 @@
 - Тестовий сайт: test.valor.in.ua (Apache :8080 + cloudflared на 192.168.0.103, Ubuntu 14.04). Годинник сервера ~на 9 днів уперед.
 
 ## Хедер (`src/components/Header.vue`)
-Перероблений за Figma («Valor Server PW», вузол 2001:2189). Верхня смуга 34px (VollkornSC 600, 10px), головний рядок 72px; ширина вмісту 1390px; бургер з 1080px. Текст із іконками центрується через `.hdr-text { top: 0.0825em }` (метрики VollkornSC). Іконки — `src/assets/icons/header/` (`top-*.svg`, `nav-active-sm.svg`, `header-dot.svg`, `top-login.svg`; `header-*`/`nav-*` крім `nav-active-sm` — зайві). Хедер вищий за старий, тому в PageView, Download, ClanBonusTabs, SupportProject збільшено відступи зверху.
+Перероблений за Figma («Valor Server PW», вузол 2001:2189). Верхня смуга 34px (VollkornSC 600, 10px), головний рядок 72px; ширина вмісту 1390px; бургер з 1080px. Текст із іконками центрується через `.hdr-text { top: 0.0825em }` (метрики VollkornSC). Іконки — `src/assets/icons/header/` (`top-*.svg`, `nav-active-sm.svg`, `header-dot.svg`; індикатор онлайну — `icons/online-indicator.png`). Хедер вищий за старий (106 px замість ~66; до 1080 px — 90 замість ~55–63), тому в Hero, PageView, Download, ClanBonusTabs, SupportProject збільшено відступи зверху.
 
 ## Ринок Valor (`/market`, `src/pages/Market.vue`)
 Вкладки: Товари, Коти, Комісійні магазини, Аукціон, Обмін золота, Лідери ринку, Статистика.
@@ -34,7 +34,7 @@
   - Текст лише інтерполяцією Vue, без `v-html`.
   - Рядок аддона: є підпис типу (`LABEL` у itemdecode) → він із реальним значенням; інакше текст із `scripts/market-data/text/addons.ts` (в git, від власника; діапазон «35~45» замінюється реальним значенням, якщо воно одне й у межах); інакше код з elements.data + значення. Аддон-вміння (тип 55) — текст з `addons.ts`, а якщо його там немає — назва вміння з `text/skillStr.ts` за `param1` аддона. Усе це `build.cjs` кладе в `item-info.json` → `addonTexts`.
 - **Відкрите:** ~400 аддонів типів 100–176 (та кілька інших) без тексту ні в `LABEL`, ні в `addons.ts` (показуються кодом з elements.data); ☆☆Неудача в грі синя, а в даних колір 0 і `fixed_props` 0 — джерело кольору невідоме.
-- **Прибрати:** `src/components/market/ItemCopyModal.vue` (не використовується), довідкові `src/itemdecode.js`, `src/items.js`, `src/addon-types.json`, `src/market.js`.
+- Пошук на ринку — `components/market/MarketSearch.vue` (лупа, червоний хрестик очищення); у «Товарах» пошук зліва, перемикач і «Обране» справа.
 
 ## Інше
 - Інструкція з викладки ринку на прод: `D:\projects\pwdatabase\market-prod-deploy.html`.
