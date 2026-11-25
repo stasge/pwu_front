@@ -20,7 +20,7 @@ defineEmits<{
 }>()
 
 const { stats, error } = useMarketStats()
-const { itemName } = useItemCatalog()
+const { itemName, itemColor } = useItemCatalog()
 
 // найходовіші — за кількістю проданих штук
 const items = computed(() => [...(stats.value?.top_items ?? [])]
@@ -58,7 +58,7 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
                 >
                     <span class="top-card__icon"><ItemIcon :id="item.item_id" :size="28" /></span>
                     <span class="top-card__body">
-                        <span class="top-card__name">{{ item.name }}</span>
+                        <span class="top-card__name" :style="{ color: itemColor(item.item_id) }">{{ item.name }}</span>
                         <span class="top-card__line">
                             <span class="top-card__price m-price">
                                 <img src="@/assets/icons/coins-icon.png" alt="">

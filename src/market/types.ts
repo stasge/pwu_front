@@ -14,6 +14,8 @@ export interface Good {
     count: number
     /** ціна за 1 шт., у монетах */
     price: number
+    /** байти конкретного екземпляра (заточка, камені, бонуси, майстер) у hex; "" — звичайний предмет або скупка */
+    item_data: string
 }
 
 /** Кіт (лавка гравця). */
@@ -45,6 +47,8 @@ export interface Lot {
     seller: number
     seller_name: string | null
     item_id: number
+    /** байти конкретного екземпляра у hex; "" — немає */
+    item_data: string
     count: number
     /** поточна ставка за весь лот */
     bid: number
@@ -158,10 +162,19 @@ export interface ItemStats {
 }
 
 /** public/market-data/items.json (scripts/market-data/build.cjs) */
+/** Екземпляр предмета для вікна «Деталі»: item_data + ціна й кількість позиції, якщо є. */
+export interface ItemCopy {
+    item_id: number
+    item_data: string
+    price?: number
+    count?: number
+}
+
 export interface ItemCatalogFile {
     v: string
     tile: [number, number]
     cols: number
     perSheet: number
-    items: Record<string, [string, number | null]>
+    /** id -> [назва, номер іконки, номер кольору назви з item_color.txt (немає — білий)] */
+    items: Record<string, [string, number | null, number?]>
 }

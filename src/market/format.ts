@@ -13,6 +13,14 @@ export const formatCompact = (value: number) => compactFormat.format(value)
  * Колір суми монет, як у грі: до 1 млн білий, до 10 млн золотистий,
  * до 100 млн темно-помаранчевий, від 100 млн салатовий (класи в market.scss).
  */
+/** ті самі кольори, що й у класів m-amount (market.scss) — для місць поза сторінкою ринку (підказка) */
+export const amountColor = (value: number) => {
+    if (value >= 100_000_000) return '#5ed83c'
+    if (value >= 10_000_000) return '#f05a0a'
+    if (value >= 1_000_000) return '#f0c848'
+    return '#f8f8f8'
+}
+
 export const amountClass = (value: number) => {
     if (value >= 100_000_000) return 'm-amount m-amount--100m'
     if (value >= 10_000_000) return 'm-amount m-amount--10m'

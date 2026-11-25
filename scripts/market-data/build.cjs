@@ -5,10 +5,13 @@
 //   elements.data          - from the server (/home/gamed/config/elements.data)
 //   iconlist_ivtrm.dds     - from the game client (surfaces/iconset), or an already converted iconlist_ivtrm.png
 //   iconlist_ivtrm.txt     - from the game client (surfaces/iconset)
+//   item_color.txt         - optional, from the game client (configs): item name colours for the market tooltip
 // Then: node scripts/market-data/build.cjs
 //
 // Output:
-//   public/market-data/items.json       { v, tile, cols, perSheet, items: { "<id>": ["<name>", <icon> | null] } }
+//   public/market-data/items.json       { v, tile, cols, perSheet, items: { "<id>": ["<name>", <icon> | null, <name colour index>?] } }
+//   public/market-data/item-info.json   equipment kinds, sub types, levels, name colours, stone and addon names, addon texts
+//                                       (scripts/market-data/text/addons.ts, skillStr.ts) for the market tooltip
 //   public/market-data/icons/<n>.png    icon sheets of cols x cols tiles; icon k is tile k % perSheet of sheet floor(k / perSheet)
 // Only the tiles some item uses are kept, so the page loads just the sheets of the items it shows.
 //
@@ -61,6 +64,17 @@ const iconOf = (l, i, depth = 0) => {
     return at !== null ? iconOf(l - 1, at, depth + 1) : null;
 };
 
+// item name colours from the client's item_color.txt ("<id><TAB><colour index>" per line), optional;
+// like the client, a repeated id is ignored; 0 (white) and missing ids are left out
+const colorOf = new Map();
+const colorFile = optional('item_color.txt');
+if (colorFile) {
+    for (const line of fs.readFileSync(colorFile, 'latin1').split(/\r?\n/)) {
+        const m = /^\s*(\d+)\s+(\d+)/.exec(line);
+        if (m && !colorOf.has(m[1])) colorOf.set(m[1], Number(m[2]));
+    }
+}
+
 const items = {};
 const usedTiles = new Map(); // atlas tile -> packed icon number
 let count = 0;
@@ -76,10 +90,87 @@ cfg.lists.forEach((list, l) => {
             if (!usedTiles.has(tile)) usedTiles.set(tile, usedTiles.size);
             icon = usedTiles.get(tile);
         }
-        items[id] = [name, icon];
+        const color = colorOf.get(id);
+        items[id] = color ? [name, icon, color] : [name, icon];
         count++;
     });
 });
+
+// ---- item copy details (market tooltip): kind, class mask, sub type, level of equipment; name colours; stone and addon names
+const token = (l) => cfg.lists[l].name.replace(/^\d+\s*-\s*/, '');
+const listOf = (t) => cfg.lists.findIndex((x, l) => token(l) === t);
+const KINDS = { WEAPON_ESSENCE: 'w', ARMOR_ESSENCE: 'a', DECORATION_ESSENCE: 'd', FASHION_ESSENCE: 'f' };
+// id -> [kind, class mask, sub type (index in subs, -1: none), template level, required strength, agility, energy,
+//        short range of a ranged weapon (0: none), ammo type (index in subs, -1: none)]; trailing zeros are cut
+const kinds = {};
+const subs = [];
+const subIndex = new Map();
+const str = (text) => {
+    const name = String(text ?? '').trim();
+    if (!name) return -1;
+    if (!subIndex.has(name)) { subIndex.set(name, subs.length); subs.push(name); }
+    return subIndex.get(name);
+};
+const ammoList = listOf('PROJECTILE_TYPE');
+for (const [t, k] of Object.entries(KINDS)) {
+    const l = listOf(t);
+    if (l < 0) continue;
+    const subList = listOf(t.replace('_ESSENCE', '_SUB_TYPE'));
+    elements.names(l).forEach((n, i) => {
+        const id = String(n.id);
+        if (id === '0' || id in kinds) return;
+        const mask = Number(value(l, i, 'character_combo_id')) || 0;
+        const subId = value(l, i, 'id_sub_type');
+        const at = subList >= 0 && subId ? elements.indexOfId(subList, subId) : null;
+        const sub = at !== null ? str(value(subList, at, 'Name')) : -1;
+        const num = (f) => Number(value(l, i, f)) || 0;
+        // ranged weapon (short_range_mode 0): the sub type's short range and the ammo it takes
+        const ranged = k === 'w' && num('short_range_mode') === 0;
+        const shortRange = ranged && at !== null ? Number(value(subList, at, 'attack_short_range')) || 0 : 0;
+        const ammoId = k === 'w' ? num('require_projectile') : 0;
+        const ammoAt = ammoId && ammoList >= 0 ? elements.indexOfId(ammoList, String(ammoId)) : null;
+        const ammo = ammoAt !== null ? str(value(ammoList, ammoAt, 'Name')) : -1;
+        const row = [k, mask, sub, num('level'), num('require_strength'), num('require_agility'), num('require_energy'), shortRange, ammo];
+        while (row.length > 2 && (row[row.length - 1] === 0 || row[row.length - 1] === -1)) row.pop();
+        kinds[id] = row;
+        // the name colour of equipment not listed in item_color.txt (or listed as 0) is its template's fixed_props
+        if (!colorOf.get(id) && num('fixed_props')) colorOf.set(id, num('fixed_props'));
+    });
+}
+const colors = {};
+for (const id of Object.keys(kinds)) if (colorOf.get(id)) colors[id] = colorOf.get(id);
+// equipment coloured by fixed_props gets the colour in the catalog too
+for (const id of Object.keys(kinds)) if (colorOf.get(id) && items[id] && !items[id][2]) items[id][2] = colorOf.get(id);
+const stones = {};
+const stoneList = listOf('STONE_ESSENCE');
+if (stoneList >= 0) elements.names(stoneList).forEach((n, i) => {
+    stones[n.id] = [n.name.trim(), String(value(stoneList, i, 'weapon_desc') ?? '').trim(), String(value(stoneList, i, 'armor_desc') ?? '').trim()];
+});
+const addons = {};
+const addonList = listOf('EQUIPMENT_ADDON');
+if (addonList >= 0) elements.names(addonList).forEach((n) => { const name = n.name.trim(); if (name) addons[n.id] = name; });
+// game texts of addons (id -> line as the game shows it) and skill names, scripts/market-data/text/*.ts
+const readTexts = (name) => {
+    const map = {};
+    for (const line of fs.readFileSync(path.join(__dirname, 'text', name), 'utf8').split(/\r?\n/)) {
+        const m = line.match(/^\s*(\d+)\s*:\s*"(.*)"\s*,?\s*(\/\/.*)?$/);
+        if (m) map[m[1]] = m[2].replace(/\\(.)/g, '$1').trim();
+    }
+    return map;
+};
+const addonTexts = readTexts('addons.ts');
+const skillNames = readTexts('skillStr.ts');
+// skill addons (type 55) the texts miss: the skill's name by its id (param1)
+const addonTypes = require('../../src/market/addon-types.json');
+if (addonList >= 0) elements.names(addonList).forEach((n, i) => {
+    const id = String(n.id);
+    if (addonTypes[id] !== 55 || addonTexts[id]) return;
+    const skill = skillNames[String(Number(value(addonList, i, 'param1')) || '')];
+    if (skill) addonTexts[id] = skill;
+});
+const info = JSON.stringify({ kinds, subs, colors, stones, addons, addonTexts });
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, 'item-info.json'), info);
 
 // ---- icon sheets
 const tw = layout.tw;
@@ -112,6 +203,7 @@ for (let s = 0; s < sheets; s++) {
 
 const json = JSON.stringify({ tile: [tw, th], cols: SHEET_COLS, perSheet, items });
 hash.update(json);
+hash.update(info);
 const v = hash.digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v, tile: [tw, th], cols: SHEET_COLS, perSheet, items }));
 

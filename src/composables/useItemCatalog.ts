@@ -12,6 +12,9 @@ export interface IconSprite {
     cols: number
 }
 
+/** кольори назв предметів за номером з item_color.txt клієнта — таблиця з elementclient.exe */
+export const NAME_COLORS = ['#ffffff', '#8080ff', '#ffdc50', '#aa32ff', '#ff6000', '#ffffff', '#b0b0b0', '#00ffae', '#ff0000']
+
 // Один файл на весь сайт: завантажується при першому використанні й лишається в пам'яті
 const catalog = ref<ItemCatalogFile | null>(null)
 let loading: Promise<void> | null = null
@@ -28,6 +31,13 @@ export function useItemCatalog() {
     load()
 
     const itemName = (id: number) => catalog.value?.items[id]?.[0] ?? `Предмет #${id}`
+
+    /** колір назви як у грі; undefined — білий (звичайний колір тексту) */
+    const itemColor = (id: number): string | undefined => {
+        const index = catalog.value?.items[id]?.[2]
+        const color = index ? NAME_COLORS[index] : undefined
+        return color === '#ffffff' ? undefined : color
+    }
 
     const itemIcon = (id: number): IconSprite | null => {
         const file = catalog.value
@@ -55,5 +65,5 @@ export function useItemCatalog() {
         return out
     }
 
-    return { catalog, itemName, itemIcon, searchIds }
+    return { catalog, itemName, itemColor, itemIcon, searchIds }
 }

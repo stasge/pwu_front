@@ -42,22 +42,7 @@
         border-bottom: 1px solid var(--m-line);
     }
 
-    .m-search {
-        flex: 1 1 240px;
-        min-width: 0;
-        height: 40px;
-        padding: 0 14px;
-        border: 1px solid var(--m-line);
-        border-radius: 5px;
-        outline: none;
-        background: rgba(0, 0, 0, 0.4);
-        color: var(--m-text);
-        font-family: "Candara", sans-serif;
-        font-size: 16px;
-
-        &::placeholder { color: var(--m-muted); }
-        &:focus { border-color: rgba(251, 210, 152, 0.6); }
-    }
+    // поле пошуку — компонент components/market/MarketSearch.vue
 
     .m-select {
         height: 40px;

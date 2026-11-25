@@ -3,8 +3,10 @@
 import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
+import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
+import MarketSearch from '@/components/market/MarketSearch.vue';
 import SortHead from '@/components/market/SortHead.vue';
 import SortSelect from '@/components/market/SortSelect.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
@@ -67,7 +69,7 @@ watch(totalPages, (total) => {
     <section class="m-panel">
         <Corners />
         <div class="m-toolbar">
-            <input v-model="search" type="search" class="m-search" placeholder="Предмет або продавець" aria-label="Пошук лоту">
+            <MarketSearch v-model="search" placeholder="Предмет або продавець" label="Пошук лоту" />
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <SyncBadge
                 v-if="live.part.value"
@@ -96,7 +98,10 @@ watch(totalPages, (total) => {
                 </p>
             </div>
             <div v-for="lot of visible" :key="lot.id" class="m-table__row">
-                <p class="m-table__main"><ItemIcon :id="lot.item_id" /><span>{{ itemName(lot.item_id) }}</span></p>
+                <p class="m-table__main">
+                    <ItemIcon :id="lot.item_id" />
+                    <ItemCopyTip :id="lot.item_id" :copies="lot.item_data ? [{ item_id: lot.item_id, item_data: lot.item_data, price: lot.buyout || lot.bid, count: lot.count }] : []">{{ itemName(lot.item_id) }}</ItemCopyTip>
+                </p>
                 <p data-label="Кількість:">{{ formatPrice(lot.count) }}</p>
                 <p data-label="Поточна ставка:" class="m-price">
                     <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(lot.bid)">{{ formatPrice(lot.bid) }}</span>

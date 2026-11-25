@@ -12,7 +12,7 @@ import { useTableSort } from '@/composables/useTableSort';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { formatCompact, formatDay, formatDuration, formatPrice } from '@/market/format';
 
-const { itemName } = useItemCatalog()
+const { itemName, itemColor } = useItemCatalog()
 
 const { stats, error, load } = useMarketStats()
 
@@ -102,7 +102,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
                     </p>
                 </div>
                 <div v-for="item of topItems" :key="item.item_id" class="top__row">
-                    <p class="top__item"><ItemIcon :id="item.item_id" /><span>{{ itemName(item.item_id) }}</span></p>
+                    <p class="top__item"><ItemIcon :id="item.item_id" /><span :style="{ color: itemColor(item.item_id) }">{{ itemName(item.item_id) }}</span></p>
                     <p data-label="Продано, шт.:">{{ formatPrice(item.sold) }}</p>
                     <p data-label="Монет:" :title="formatPrice(item.gold)">{{ formatCompact(item.gold) }}</p>
                     <p data-label="Продається за:">{{ item.avg_minutes != null ? formatDuration(item.avg_minutes) : '—' }}</p>

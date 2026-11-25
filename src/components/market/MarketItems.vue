@@ -4,9 +4,11 @@ import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
+import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
 import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
+import MarketSearch from '@/components/market/MarketSearch.vue';
 import PriceLine from '@/components/market/PriceLine.vue';
 import SortHead from '@/components/market/SortHead.vue';
 import SourceIcon from '@/components/market/SourceIcon.vue';
@@ -14,12 +16,13 @@ import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
 import { useItemCatalog } from '@/composables/useItemCatalog';
+import { useItemRefine } from '@/composables/useItemRefine';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketFavorites } from '@/composables/useMarketFavorites';
 import { useTableSort } from '@/composables/useTableSort';
 import { getItemStats } from '@/market/api';
 import { amountClass, formatPrice, roleName } from '@/market/format';
-import type { Good, ItemStats, Shop, Stall, StallSide } from '@/market/types';
+import type { Good, ItemCopy, ItemStats, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 15
 
@@ -46,9 +49,13 @@ interface OwnerOffer {
     count: number
     minPrice: number
     maxPrice: number
+    /** позиції з item_data — у кожної свої заточка, камені, аддони */
+    copies: ItemCopy[]
 }
 
 interface ItemGroup {
+    /** id предмета, а для екземпляра з підказкою — ще й власник і позиція: такі не зводяться разом */
+    key: string
     item_id: number
     name: string
     /** по рядку на кожного власника в кожному джерелі */
@@ -63,6 +70,10 @@ const emit = defineEmits<{ (e: 'open-owner', tab: Source, roleid: number): void 
 const stalls = useLivePart<Stall>('stalls')
 const shops = useLivePart<Shop>('shops')
 const { itemName, searchIds } = useItemCatalog()
+const { hasDetails } = useItemRefine()
+
+/** усі екземпляри предмета з item_data в усіх власників — для підказки на назві рядка */
+const groupCopies = (group: ItemGroup) => group.offers.flatMap(offer => offer.copies)
 
 const { favoriteIds } = useMarketFavorites()
 
@@ -78,7 +89,10 @@ const sort = useTableSort([
     { key: 'offers', label: 'Пропозицій' },
 ] as const, 'name')
 const page = ref(1)
-const openedId = ref<number | null>(null)
+/** ключ розкритого рядка (ItemGroup.key) */
+const openedKey = ref<string | null>(null)
+/** id предмета розкритого рядка — для історії цін */
+const openedId = computed(() => openedKey.value == null ? null : Number(openedKey.value.split('#')[0]))
 
 const loaded = computed(() => !!stalls.part.value || !!shops.part.value)
 const failed = computed(() => !loaded.value && stalls.error.value && shops.error.value)
@@ -110,14 +124,17 @@ const offers = computed<Offer[]>(() => [
 ])
 
 const groups = computed(() => {
-    const byItem = new Map<number, ItemGroup>()
+    const byItem = new Map<string, ItemGroup>()
     for (const offer of offers.value) {
         const { item } = offer
         if (item.side !== side.value) continue
-        let group = byItem.get(item.item_id)
+        // екземпляр із підказкою (своя заточка, камені) — окремим рядком
+        const single = !!item.item_data && hasDetails({ item_id: item.item_id, item_data: item.item_data })
+        const key = single ? `${item.item_id}#${offer.source}-${offer.roleid}-${item.pos}` : String(item.item_id)
+        let group = byItem.get(key)
         if (!group) {
-            group = { item_id: item.item_id, name: itemName(item.item_id), offers: [], best: item.price, total: 0 }
-            byItem.set(item.item_id, group)
+            group = { key, item_id: item.item_id, name: itemName(item.item_id), offers: [], best: item.price, total: 0 }
+            byItem.set(key, group)
         }
         // кілька позицій одного предмета в того самого власника — один рядок
         let owned = group.offers.find(o => o.source === offer.source && o.roleid === offer.roleid)
@@ -131,10 +148,12 @@ const groups = computed(() => {
                 count: 0,
                 minPrice: item.price,
                 maxPrice: item.price,
+                copies: [],
             }
             group.offers.push(owned)
         }
         owned.count += item.count
+        if (item.item_data) owned.copies.push({ item_id: item.item_id, item_data: item.item_data, price: item.price, count: item.count })
         owned.minPrice = Math.min(owned.minPrice, item.price)
         owned.maxPrice = Math.max(owned.maxPrice, item.price)
         group.total += item.count
@@ -151,9 +170,10 @@ const filtered = computed(() => {
     const query = search.value.trim()
     let list = groups.value
     if (onlyFavorites.value) {
-        const byId = new Map(groups.value.map(group => [group.item_id, group]))
-        list = favoriteIds.value.map(id => byId.get(id)
-            ?? { item_id: id, name: itemName(id), offers: [], best: Number.NaN, total: 0 })
+        list = favoriteIds.value.flatMap((id) => {
+            const found = groups.value.filter(group => group.item_id === id)
+            return found.length ? found : [{ key: String(id), item_id: id, name: itemName(id), offers: [], best: Number.NaN, total: 0 }]
+        })
     }
     if (query) {
         const ids = searchIds(query)
@@ -175,9 +195,9 @@ const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE
 
 watch([side, search, () => sort.key.value, () => sort.dir.value, onlyFavorites], () => {
     page.value = 1
-    openedId.value = null
+    openedKey.value = null
 })
-watch(page, () => { openedId.value = null })
+watch(page, () => { openedKey.value = null })
 // після автооновлення сторінок може стати менше
 watch(totalPages, (total) => {
     if (page.value > Math.max(1, total)) page.value = Math.max(1, total)
@@ -205,14 +225,14 @@ watch(openedId, async (id) => {
     }
 })
 
-const toggle = (id: number) => {
-    openedId.value = openedId.value === id ? null : id
+const toggle = (key: string) => {
+    openedKey.value = openedKey.value === key ? null : key
 }
 
 // Пропозиції розкритого предмета: перші OFFERS_LIMIT, решта під «Показати ще»
 const OFFERS_LIMIT = 5
 const allOffers = ref(false)
-watch(openedId, () => { allOffers.value = false })
+watch(openedKey, () => { allOffers.value = false })
 const shownOffers = (group: ItemGroup) => allOffers.value ? group.offers : group.offers.slice(0, OFFERS_LIMIT)
 
 const retry = () => {
@@ -224,6 +244,7 @@ const retry = () => {
     <section class="m-panel">
         <Corners />
         <div class="m-toolbar">
+            <MarketSearch v-model="search" placeholder="Назва або ID предмета" label="Пошук предмета" />
             <div class="m-switch side-switch" role="group" aria-label="Тип пропозицій">
                 <button type="button" :class="{ active: side === 'sell' }" @click="side = 'sell'">Продають</button>
                 <button type="button" :class="{ active: side === 'buy' }" @click="side = 'buy'">Скуповують</button>
@@ -240,7 +261,6 @@ const retry = () => {
                 <span class="fav-toggle__label">Обране</span>
                 <span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
             </button>
-            <input v-model="search" type="search" class="m-search" placeholder="Назва або ID предмета" aria-label="Пошук предмета">
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
             <SyncBadge v-if="loaded" :age="age" :stale="stale" :next-in="Math.max(stalls.nextIn.value, shops.nextIn.value)" :error="stalls.error.value || shops.error.value" class="m-toolbar__sync" />
         </div>
@@ -271,13 +291,13 @@ const retry = () => {
                 <p><SortHead label="Кількість" :active="sort.key.value === 'total'" :dir="sort.dir.value" @toggle="sort.toggle('total')" /></p>
                 <p><SortHead label="Пропозицій" :active="sort.key.value === 'offers'" :dir="sort.dir.value" @toggle="sort.toggle('offers')" /></p>
             </div>
-            <div v-for="group of visible" :key="group.item_id" class="items__group" :class="{ 'items__group--open': openedId === group.item_id }">
+            <div v-for="group of visible" :key="group.key" class="items__group" :class="{ 'items__group--open': openedKey === group.key }">
                 <div class="items__line">
                     <FavoriteStar :id="group.item_id" :name="group.name" class="items__star" />
-                    <button type="button" class="items__row" :aria-expanded="openedId === group.item_id" @click="toggle(group.item_id)">
+                    <button type="button" class="items__row" :aria-expanded="openedKey === group.key" @click="toggle(group.key)">
                         <span class="items__name">
                             <ItemIcon :id="group.item_id" />
-                            <span>{{ group.name }}</span>
+                            <ItemCopyTip :id="group.item_id" :copies="groupCopies(group)" hover-only show-count>{{ group.name }}</ItemCopyTip>
                         </span>
                         <template v-if="group.offers.length">
                             <span class="m-price" data-label="Ціна:">
@@ -290,7 +310,7 @@ const retry = () => {
                     </button>
                 </div>
 
-                <div v-if="openedId === group.item_id" class="items__details">
+                <div v-if="openedKey === group.key" class="items__details">
                     <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
                     <div v-else class="offers">
                         <div v-for="offer of shownOffers(group)" :key="`${offer.source}-${offer.roleid}`" class="offers__row">
@@ -302,6 +322,7 @@ const retry = () => {
                                     <SourceIcon :source="offer.source" :size="16" with-label class="offers__source" /><span class="offers__sep">·</span>
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
                                 </span>
+                                <ItemCopyTip v-if="offer.copies.some(hasDetails)" :copies="offer.copies" show-count>{{ itemName(group.item_id) }}</ItemCopyTip>
                             </div>
                             <span class="offers__count">{{ formatPrice(offer.count) }} шт.</span>
                             <span class="m-price">
@@ -490,10 +511,11 @@ const retry = () => {
     }
 }
 
-// На телефоні «Продають / Скуповують» і зірочка «Обране» — в один рядок
+// На телефоні пошук — окремим рядком на всю ширину, під ним «Продають / Скуповують» і зірочка «Обране» в один рядок
+// (основа 60% лишає місце лише зірочці — сортування переходить на наступний рядок, і перемикач не стискається)
 @media (max-width: 767px) {
     .side-switch {
-        flex: 1 1 0;
+        flex: 1 1 60%;
         min-width: 0;
 
         button {
@@ -501,7 +523,14 @@ const retry = () => {
             min-width: 0;
             padding: 0 6px;
             font-size: 15px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+    }
+
+    .m-toolbar .m-search {
+        flex: 1 1 100%;
     }
 }
 

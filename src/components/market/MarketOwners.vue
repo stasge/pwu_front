@@ -3,7 +3,9 @@
 import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
+import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MarketSearch from '@/components/market/MarketSearch.vue';
 import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import SortSelect from '@/components/market/SortSelect.vue';
@@ -148,7 +150,7 @@ const noun = computed(() => props.kind === 'stalls'
                 <button type="button" class="m-link" @click="emit('update:focusRoleid', null)">Показати всіх</button>
             </template>
             <template v-else>
-                <input v-model="search" type="search" class="m-search" :placeholder="noun.placeholder" aria-label="Пошук">
+                <MarketSearch v-model="search" :placeholder="noun.placeholder" label="Пошук" />
                 <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" :mobile-only="false" @set="sort.set" />
             </template>
             <SyncBadge v-if="live.part.value" :age="live.age.value" :stale="live.isStale.value" :next-in="live.nextIn.value" :error="live.error.value" class="m-toolbar__sync" />
@@ -180,7 +182,7 @@ const noun = computed(() => props.kind === 'stalls'
                         <ul>
                             <li v-for="item of itemsOf(card, side)" :key="item.pos">
                                 <ItemIcon :id="item.item_id" :size="24" />
-                                <span class="owner__item">{{ itemName(item.item_id) }}</span>
+                                <span class="owner__item"><ItemCopyTip :id="item.item_id" :copies="item.item_data ? [{ item_id: item.item_id, item_data: item.item_data, price: item.price, count: item.count }] : []">{{ itemName(item.item_id) }}</ItemCopyTip></span>
                                 <span class="m-muted">×{{ formatPrice(item.count) }}</span>
                                 <span class="m-price">
                                     <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(item.price)">{{ formatPrice(item.price) }}</span>
