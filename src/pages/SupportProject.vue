@@ -122,10 +122,16 @@ const copyToClipboard = (text: string) => {
     min-height: 60vh;
     color: #fff;
     padding: 0 20px;
-    padding-top: clamp(30px, 2vw, 100px);
+    // під фіксованим хедером (106 px; 90 px до 1080 px ширини) плюс відступ
+    padding-top: 136px;
+
+    @media (max-width: 1080px) {
+        padding-top: 120px;
+    }
 
     @media (max-width: 768px) {
-        padding-top: 0;
+        // картинка тут піднята на 50 px (top: -50px), тож відступ більший
+        padding-top: 150px;
     }
 
     &__hero {

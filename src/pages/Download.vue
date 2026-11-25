@@ -232,6 +232,8 @@ const handleRegister = () => {
 
         @media (max-width: 768px) {
             min-height: 400px;
+            // вміст вищий за банер і по центру вилазив під фіксований хедер (90 px)
+            padding: 110px 0 30px;
         }
     }
 
