@@ -24,7 +24,10 @@ const text = computed(() => {
 <template>
     <p class="sync" :class="{ 'sync--warn': stale || age == null || error }" role="status" aria-live="off">
         <i :class="{ 'sync__spin': !stale && age != null && nextIn === 0 }" />
-        <span class="sync__text">{{ text }}</span>
+        <span class="sync__text">
+            <span>{{ text }}</span>
+            <span v-if="!stale && age != null" class="sync__sizer" aria-hidden="true">Оновлення через 00 с</span>
+        </span>
         <span v-if="error && !stale">· не вдалося оновити</span>
     </p>
 </template>
@@ -56,10 +59,15 @@ const text = computed(() => {
         animation: sync-spin 0.8s linear infinite;
     }
 
-    // відлік змінює ширину тексту щосекунди — фіксуємо мінімальну, щоб сусіди не стрибали
+    // Відлік змінює ширину тексту щосекунди. Невидимий найдовший варіант у тій самій клітинці
+    // тримає ширину сталою (незалежно від шрифту), тож бейдж, притиснутий праворуч, не стрибає.
     &__text {
-        min-width: 15ch;
+        display: inline-grid;
+
+        > * { grid-area: 1 / 1; }
     }
+
+    &__sizer { visibility: hidden; }
 
     &--warn {
         color: #fbd298;
