@@ -30,7 +30,7 @@ const isForumRoute = computed(() => {
         margin-top: 120px;
         
         @media (max-width: 768px) {
-            margin-top: 100px;
+            margin-top: 112px;
         }
 
         &--no-header {

@@ -1,0 +1,303 @@
+// Спільні стилі сторінки ринку та її вкладок (підключаються в pages/Market.vue).
+.market {
+    --m-text: #f8f8f8;
+    --m-muted: rgba(248, 248, 248, 0.55);
+    --m-line: rgba(248, 248, 248, 0.1);
+    --m-gold: #fbd298;
+    --m-sell: #fbd298;
+    --m-buy: #7fd6cf;
+
+    .m-panel {
+        position: relative;
+        width: 100%;
+        padding: 30px 40px 40px;
+        border-radius: 5px;
+        background: rgba(26, 26, 26, 0.95);
+
+        @media (max-width: 767px) {
+            padding: 24px 14px 30px;
+        }
+    }
+
+    .m-panel__title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        font-weight: 400;
+        letter-spacing: -0.03em;
+    }
+
+    .m-panel__hint {
+        margin: 0 0 20px;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        color: var(--m-muted);
+    }
+
+    .m-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--m-line);
+    }
+
+    // поле пошуку — компонент components/market/MarketSearch.vue
+
+    .m-select {
+        height: 40px;
+        // своя стрілка замість системної: її положення однакове в усіх браузерах (16px від правого краю)
+        padding: 0 38px 0 12px;
+        border: 1px solid var(--m-line);
+        border-radius: 5px;
+        outline: none;
+        background: #141414 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fbd298' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        color: var(--m-text);
+        font-family: "Candara", sans-serif;
+        font-size: 15px;
+
+        &:focus { border-color: rgba(251, 210, 152, 0.6); }
+    }
+
+    // Перемикач із двох-трьох варіантів
+    .m-switch {
+        display: flex;
+        padding: 3px;
+        border-radius: 5px;
+        background: rgba(0, 0, 0, 0.4);
+
+        button {
+            height: 34px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 4px;
+            background: none;
+            color: var(--m-muted);
+            font-family: "VollkornSC", sans-serif;
+            font-size: 16px;
+            transition: color 0.2s ease, background 0.2s ease;
+
+            &:hover { color: var(--m-text); }
+
+            &.active {
+                background: rgba(248, 248, 248, 0.12);
+                color: var(--m-gold);
+            }
+        }
+    }
+
+    // Заголовок блоку «Продає / Скуповує»: ромб-позначка, назва, кількість позицій
+    // і лінія, що розчиняється вправо; колір — золото для продажу, бірюза для скупки
+    .m-side {
+        --side: var(--m-sell);
+        --side-soft: rgba(251, 210, 152, 0.14);
+
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        color: var(--side);
+        font-family: "VollkornSC", sans-serif;
+        font-size: 14px;
+        line-height: normal;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+
+        &__mark {
+            flex-shrink: 0;
+            width: 7px;
+            height: 7px;
+            background: var(--side);
+            box-shadow: 0 0 8px var(--side);
+            transform: rotate(45deg);
+        }
+
+        &__count {
+            min-width: 20px;
+            padding: 0 6px;
+            border-radius: 99px;
+            background: var(--side-soft);
+            font-family: "VollkornSC", sans-serif;
+            font-size: 11px;
+            letter-spacing: 0;
+            text-align: center;
+            line-height: normal;
+        }
+
+        &::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--side-soft) 0%, rgba(248, 248, 248, 0) 100%);
+        }
+
+        &--buy {
+            --side: var(--m-buy);
+            --side-soft: rgba(127, 214, 207, 0.14);
+        }
+    }
+
+    .m-price {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: "Candara", sans-serif;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+
+        // іконка монет (19×19 png) зі злегка заокругленими кутами
+        img { width: 16px; height: 16px; border-radius: 4px; }
+    }
+
+    .m-state {
+        padding: 40px 20px 10px;
+        text-align: center;
+        font-size: 18px;
+        color: rgba(248, 248, 248, 0.7);
+
+        button { margin-top: 12px; }
+    }
+
+    .m-link {
+        padding: 0;
+        border: none;
+        border-bottom: 1px solid rgba(248, 248, 248, 0.4);
+        background: none;
+        color: rgba(248, 248, 248, 0.8);
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        text-align: left;
+        transition: opacity 0.2s ease;
+
+        &:hover { opacity: 0.7; }
+    }
+
+    .m-pagination {
+        margin-top: 30px;
+    }
+
+    .m-muted {
+        color: var(--m-muted);
+    }
+
+    // Ціни — шрифтом VollkornSC (решта чисел лишається шрифтом свого блоку)
+    .m-price,
+    .m-amount {
+        font-family: "VollkornSC", sans-serif;
+    }
+
+    // Кольори сум монет, як у грі (кольори зняті зі скріншотів гри)
+    .m-amount {
+        color: #f8f8f8;
+
+        // подвійний клас — сильніше за scoped-кольори компонентів (напр. .history__figures b)
+        &.m-amount--1m { color: #f0c848; }
+        &.m-amount--10m { color: #f05a0a; }
+        &.m-amount--100m { color: #5ed83c; }
+    }
+
+    // Лише для телефона (сортування списком замість заголовків таблиці)
+    .m-mobile-only {
+        @media (min-width: 768px) {
+            display: none !important;
+        }
+    }
+
+    // «Показано 1–15 з 40» під таблицею
+    .m-count {
+        margin: 16px 0 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: var(--m-muted);
+        text-align: center;
+    }
+
+    .m-toolbar__sync {
+        margin-left: auto;
+    }
+
+
+    .m-note {
+        margin: 20px 0 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: var(--m-muted);
+    }
+
+    // Таблиця з рядками-картками на телефоні (аукціон, обмін, рейтинг)
+    .m-table {
+        margin-top: 10px;
+        font-family: "Candara", sans-serif;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+
+        &__row {
+            display: grid;
+            align-items: center;
+            gap: 10px;
+            min-height: 52px;
+            padding: 6px 20px;
+            border-radius: 10px;
+            text-align: left;
+
+            &:nth-child(even) { background: rgba(0, 0, 0, 0.4); }
+
+            > * {
+                margin: 0;
+                min-width: 0;
+                white-space: nowrap;
+            }
+
+            > .m-price { justify-content: flex-start; }
+            > :first-child,
+            > .m-table__price { text-align: left; }
+
+            &--head {
+                min-height: 44px;
+                font-family: "VollkornSC", sans-serif;
+                font-size: 16px;
+                color: var(--m-muted);
+            }
+        }
+
+        &__main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 767px) {
+            &__row {
+                grid-template-columns: 1fr !important;
+                gap: 8px;
+                padding: 14px;
+                text-align: left;
+
+                &--head { display: none; }
+
+                > [data-label] {
+                    display: flex;
+                    justify-content: space-between;
+                    gap: 10px;
+
+                    &::before {
+                        content: attr(data-label);
+                        color: rgba(248, 248, 248, 0.4);
+                    }
+                }
+
+                > .m-price {
+                    justify-content: space-between;
+
+                    img { margin-left: auto; }
+                }
+            }
+        }
+    }
+}

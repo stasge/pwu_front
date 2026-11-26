@@ -83,10 +83,15 @@ const handleDownload = () => {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    margin-top: 88px;
+    // новий хедер вищий за старий (106 px замість ~66; до 1080 px ширини — 90 замість ~55–63): зсуваємо на різницю
+    margin-top: 128px;
+
+    @media (max-width: 1080px) {
+        margin-top: 115px;
+    }
 
     @media (max-width: 1024px) {
-        margin-top: 50px;
+        margin-top: 84px;
     }
 
     @media (max-width: 768px) {

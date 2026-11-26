@@ -98,7 +98,9 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .clan-tabs {
     position: fixed;
-    top: 19dvh;
+    // нижче, ніж зі старим хедером, на різницю у висоті (новий на 40 px вищий; на телефоні на ~35),
+    // і не вище за нижній край хедера (106 px на десктопі, 90 px на телефоні) плюс відступ
+    top: max(calc(19dvh + 40px), 126px);
     right: 0;
     z-index: 90;
     display: flex;
@@ -106,7 +108,7 @@ onBeforeUnmount(() => {
     gap: 8px;
 
     @media (max-width: 768px) {
-        top: 15dvh;
+        top: max(calc(15dvh + 35px), 106px);
         gap: 6px;
     }
 

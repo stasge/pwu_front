@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useUserStore } from '@/stores/userStore';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import Login from '@/components/modals/login.vue';
 import Register from '@/components/modals/register.vue';
 import RecoverPass from '@/components/modals/RecoverPass.vue';
@@ -13,6 +14,7 @@ const POLLS_UNREAD_REFRESH_MS = 2 * 60 * 1000
 
 const userStore = useUserStore()
 const pollsStore = usePollsStore()
+const route = useRoute()
 let pollsUnreadTimer: ReturnType<typeof setInterval> | undefined
 
 const pollsUnreadLabel = computed(() => pollsStore.unreadCount > 99 ? '99+' : String(pollsStore.unreadCount))
@@ -27,9 +29,35 @@ watch(() => userStore.user?.id, (id) => {
     pollsStore.loadUnreadCount()
     pollsUnreadTimer = setInterval(() => pollsStore.loadUnreadCount(), POLLS_UNREAD_REFRESH_MS)
 }, { immediate: true })
+
 const isBurgerOpen = ref(false)
 const isToolsOpen = ref(false)
 const toolsDropdownRef = ref<HTMLElement | null>(null)
+
+// Розділ, якому належить поточна сторінка: золотий пункт головного меню з орнаментом
+// або яскравіший пункт верхнього рядка
+type Section = 'home' | 'about' | 'leaders' | 'support' | 'forum' | 'market' | 'tools'
+const SECTION_ROUTES: Record<Section, string[]> = {
+    home: ['home'],
+    about: ['about-server'],
+    leaders: ['leaderboard'],
+    support: ['support-project'],
+    forum: ['forum', 'themes', 'theme-creation', 'separate-theme'],
+    market: ['market'],
+    tools: ['tract-calculator', 'tract-calculator-result'],
+}
+const activeSection = computed<Section | null>(() => {
+    const name = route.name as string
+    return (Object.keys(SECTION_ROUTES) as Section[]).find(s => SECTION_ROUTES[s].includes(name)) ?? null
+})
+
+// Головне меню (другий рядок)
+const MAIN_NAV: { section: Section; label: string; to: string }[] = [
+    { section: 'home', label: 'Головна', to: 'home' },
+    { section: 'about', label: 'Про сервер', to: 'about-server' },
+    { section: 'leaders', label: 'Таблиця лідерів', to: 'leaderboard' },
+    { section: 'support', label: 'Підтримати проєкт', to: 'support-project' },
+]
 
 const loginRef = ref<InstanceType<typeof Login> | null>(null)
 const registerRef = ref<InstanceType<typeof Register> | null>(null)
@@ -45,7 +73,7 @@ const isServerOnline = computed(() => {
 })
 
 function formatStatNumber(value: number): string {
-    return new Intl.NumberFormat('uk-UA').format(value).replace(/\u00a0/g, ' ')
+    return new Intl.NumberFormat('uk-UA').format(value).replace(/ /g, ' ')
 }
 
 const formattedAccountsCount = computed(() => {
@@ -59,6 +87,7 @@ const formattedOnlineCount = computed(() => {
 })
 
 onMounted(async () => {
+    document.addEventListener('click', handleClickOutside)
     await userStore.getOnline()
     await wrapAsyncCall(async () => {
         const { data } = await fetchGet('online')
@@ -68,7 +97,6 @@ onMounted(async () => {
         const { data } = await fetchGet('allGameUsers')
         accountsCount.value = data
     })
-    document.addEventListener('click', handleClickOutside)
 })
 
 onUnmounted(() => {
@@ -81,6 +109,10 @@ function toggleBurger() {
     isBurgerOpen.value = !isBurgerOpen.value
 }
 
+function closeBurger() {
+    isBurgerOpen.value = false
+}
+
 function setBodyScrollLocked(locked: boolean) {
     document.documentElement.classList.toggle('overflow-hidden', locked)
     document.body.classList.toggle('overflow-hidden', locked)
@@ -88,6 +120,12 @@ function setBodyScrollLocked(locked: boolean) {
 
 watch(isBurgerOpen, (open) => {
     setBodyScrollLocked(open)
+})
+
+// Перехід на іншу сторінку закриває меню
+watch(() => route.fullPath, () => {
+    isToolsOpen.value = false
+    isBurgerOpen.value = false
 })
 
 function toggleTools(event: MouseEvent) {
@@ -100,220 +138,208 @@ function handleClickOutside(event: MouseEvent) {
         isToolsOpen.value = false
     }
 }
+
+function openLogin() {
+    closeBurger()
+    loginRef.value?.showDia()
+}
+
+function openRegister() {
+    closeBurger()
+    registerRef.value?.showDia()
+}
 </script>
 
 <template>
-    <div class="header flex align-items-center justify-content-between">
-        <div class="header-inner w-full">
-        <div class="header-container flex align-items-center justify-content-between">
-            <div class="header-left flex align-items-center">
-                <router-link :to="{ name: 'home' }">
-                    <img class="header-left__logo" src="@/assets/images/header-logo.png" alt="header-logo">
+    <header class="header">
+        <!-- Верхній рядок: розділи з іконками, статистика сервера, соцмережі -->
+        <div class="header-top">
+            <nav class="header-top__links" aria-label="Розділи">
+                <router-link :to="{ name: 'forum' }" class="header-top__link" :class="{ 'header-top__link--active': activeSection === 'forum' }">
+                    <img src="@/assets/icons/header/top-forum.svg" alt="" class="header-top__icon"><span class="hdr-text">Форум</span>
                 </router-link>
-                <nav class="header-menu">
-                    <ul class="header-menu__list flex align-items-center">
-                        <li class="header-menu__item">
-                            <router-link :to="{ name: 'about-server' }">Про Сервер</router-link>
-                        </li>
-                        <li class="header-menu__item">
-                            <router-link :to="{ name: 'leaderboard' }">Лідери</router-link>
-                        </li>
-                        <li class="header-menu__item">
-                            <router-link :to="{ name: 'support-project' }">Підтримка проєкту</router-link>
-                        </li>
-                        <li class="header-menu__item">
-                            <router-link :to="{ name: 'forum' }">Форум</router-link>
-                        </li>
-                        <li class="header-menu__item">
-                            <a href="https://db.valor.in.ua/" target="_blank" rel="noopener noreferrer">База даних</a>
-                        </li>
-                        <li
-                            ref="toolsDropdownRef"
-                            class="header-menu__item header-menu__item--dropdown"
-                            :class="{ 'header-menu__item--open': isToolsOpen }"
-                        >
-                            <button type="button" class="header-menu__dropdown-trigger flex align-items-center" @click="toggleTools">
-                                <span>Інструменти</span>
-                                <img
-                                    src="@/assets/icons/dropdown-arrow.svg"
-                                    alt=""
-                                    class="header-menu__dropdown-arrow"
-                                >
-                            </button>
-                            <Transition name="header-dropdown">
-                                <div v-show="isToolsOpen" class="header-menu__dropdown">
-                                    <router-link
-                                        :to="{ name: 'tract-calculator' }"
-                                        class="header-menu__dropdown-item flex align-items-center"
-                                        @click="isToolsOpen = false"
-                                    >
-                                        <img src="@/assets/icons/book-icon.svg" alt="" class="header-menu__dropdown-item-icon">
-                                        <span>Калькулятор трактатів</span>
-                                    </router-link>
-                                    <a
-                                        href="https://db.valor.in.ua/pet-skills"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="header-menu__dropdown-item flex align-items-center"
-                                        @click="isToolsOpen = false"
-                                    >
-                                        <img src="@/assets/icons/pet-skills-icon.svg" alt="" class="header-menu__dropdown-item-icon">
-                                        <span>Вміння вихованців</span>
-                                    </a>
-                                </div>
-                            </Transition>
-                        </li>
-                    </ul>
+                <img src="@/assets/icons/header/header-dot.svg" alt="" class="header-dot">
+                <router-link :to="{ name: 'market' }" class="header-top__link" :class="{ 'header-top__link--active': activeSection === 'market' }">
+                    <img src="@/assets/icons/header/top-bazar.svg" alt="" class="header-top__icon"><span class="hdr-text">Ринок Valor</span>
+                </router-link>
+                <img src="@/assets/icons/header/header-dot.svg" alt="" class="header-dot">
+                <a href="https://db.valor.in.ua/" target="_blank" rel="noopener noreferrer" class="header-top__link">
+                    <img src="@/assets/icons/header/top-database.svg" alt="" class="header-top__icon"><span class="hdr-text">База даних</span>
+                </a>
+                <img src="@/assets/icons/header/header-dot.svg" alt="" class="header-dot">
+                <div ref="toolsDropdownRef" class="header-tools" :class="{ 'header-tools--open': isToolsOpen }">
+                    <button
+                        type="button"
+                        class="header-top__link"
+                        :class="{ 'header-top__link--active': activeSection === 'tools' }"
+                        :aria-expanded="isToolsOpen"
+                        @click="toggleTools"
+                    >
+                        <img src="@/assets/icons/header/top-tools.svg" alt="" class="header-top__icon"><span class="hdr-text">Інструменти</span>
+                        <img src="@/assets/icons/header/top-chevron.svg" alt="" class="header-tools__chevron">
+                    </button>
+                    <Transition name="header-dropdown">
+                        <div v-show="isToolsOpen" class="header-tools__menu">
+                            <router-link :to="{ name: 'tract-calculator' }" class="header-tools__item" @click="isToolsOpen = false">
+                                <img src="@/assets/icons/book-icon.svg" alt="" class="header-tools__item-icon">
+                                <span class="hdr-text">Калькулятор трактатів</span>
+                            </router-link>
+                            <a
+                                href="https://db.valor.in.ua/pet-skills"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="header-tools__item"
+                                @click="isToolsOpen = false"
+                            >
+                                <img src="@/assets/icons/pet-skills-icon.svg" alt="" class="header-tools__item-icon">
+                                <span class="hdr-text">Вміння вихованців</span>
+                            </a>
+                        </div>
+                    </Transition>
+                </div>
+            </nav>
+
+            <div class="header-top__right">
+                <div class="header-stat">
+                    <span class="header-stat__label hdr-text">Акаунтів</span>
+                    <img src="@/assets/icons/header/top-accounts.svg" alt="" class="header-stat__icon">
+                    <span class="header-stat__value hdr-text">{{ formattedAccountsCount }}</span>
+                </div>
+                <div class="header-stat">
+                    <span class="header-stat__label hdr-text">Онлайн</span>
+                    <span class="header-stat__online" aria-hidden="true">
+                        <img v-if="isServerOnline" src="@/assets/icons/online-indicator.png" alt="">
+                        <img v-else src="@/assets/icons/offline-indicator.png" alt="">
+                    </span>
+                    <span class="header-stat__value hdr-text" :class="{ 'header-stat__value--offline': !isServerOnline && serverStatusCode }">
+                        {{ formattedOnlineCount }}
+                    </span>
+                </div>
+                <img src="@/assets/icons/header/header-dot.svg" alt="" class="header-dot header-top__desktop">
+                <a href="https://discord.gg/3Ma5DaMUzQ" target="_blank" rel="noopener noreferrer" class="header-social header-top__desktop" aria-label="Discord">
+                    <img src="@/assets/icons/header/top-discord.svg" alt="">
+                </a>
+                <a href="https://t.me/+ezWwek1xldA3NzA6" target="_blank" rel="noopener noreferrer" class="header-social header-top__desktop" aria-label="Telegram">
+                    <img src="@/assets/icons/header/top-telegram.svg" alt="">
+                </a>
+            </div>
+        </div>
+
+        <!-- Головний рядок: логотип і меню ліворуч, реєстрація і вхід праворуч -->
+        <div class="header-main">
+            <div class="header-main__left">
+                <router-link :to="{ name: 'home' }" class="header-main__logo" aria-label="Valor — на головну">
+                    <img src="@/assets/images/header-logo-valor.png" alt="Valor">
+                </router-link>
+
+                <nav class="header-nav" aria-label="Головне меню">
+                    <router-link
+                        v-for="item of MAIN_NAV"
+                        :key="item.section"
+                        :to="{ name: item.to }"
+                        class="header-nav__item"
+                        :class="{ 'header-nav__item--active': activeSection === item.section }"
+                    >
+                        <span class="header-nav__text hdr-text">{{ item.label }}</span>
+                        <span class="header-nav__ornament header-nav__ornament--top" aria-hidden="true"><i /><b /><i /></span>
+                        <span class="header-nav__ornament header-nav__ornament--bottom" aria-hidden="true"><i /><b /><i /></span>
+                    </router-link>
                 </nav>
             </div>
-            <div class="header-right flex align-items-center">
-                <div class="header-right__stats flex align-items-center">
-                    <div class="header-right__stat">
-                        <span class="header-right__stat-label">Акаунтів</span>
-                        <div class="header-right__stat-row flex align-items-center">
-                            <img src="@/assets/icons/all-users-icon.svg" alt="accounts" class="header-right__stat-icon header-right__stat-icon--accounts">
-                            <span class="header-right__stat-value">{{ formattedAccountsCount }}</span>
-                        </div>
-                    </div>
-                    <div class="header-right__stat">
-                        <span class="header-right__stat-label">Онлайн</span>
-                        <div class="header-right__stat-row header-right__stat-row--online flex align-items-center">
-                            <img
-                                v-if="isServerOnline"
-                                src="@/assets/icons/online-indicator.png"
-                                alt="online indicator"
-                                class="header-right__stat-icon header-right__stat-icon--online"
-                            >
-                            <img
-                                v-else
-                                src="@/assets/icons/offline-indicator.png"
-                                alt="offline indicator"
-                                class="header-right__stat-icon header-right__stat-icon--online"
-                            >
-                            <span class="header-right__stat-value" :class="{ 'header-right__stat-value--offline': !isServerOnline && serverStatusCode }">
-                                {{ formattedOnlineCount }}
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                <svg class="header-right__separator" width="2" height="20" viewBox="0 0 2 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path opacity="0.3" d="M1 0V20" stroke="#F8F8F8" />
-                </svg>
-                <div class="social-media flex align-items-center">
-                    
-                    <a href="https://discord.gg/3Ma5DaMUzQ" target="_blank" rel="noopener noreferrer">
-                        <img src="@/assets/images/discord-icon.svg" alt="discord">
-                    </a>
-                    <a href="https://t.me/+ezWwek1xldA3NzA6" target="_blank" rel="noopener noreferrer">
-                        <img src="@/assets/images/telegram-icon.svg" alt="telegram">
-                    </a>
-                </div>
-                <svg class="header-right__separator" width="2" height="20" viewBox="0 0 2 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path opacity="0.3" d="M1 0V20" stroke="#F8F8F8" />
-                </svg>
-                <div class="header-right__login flex align-items-center">
-                    <template v-if="!userStore.isLoggedIn">
-                        <a @click="loginRef?.showDia()" class="header-right__auth flex align-items-center gap-3 cursor-pointer">
-                            <span class="header-right__auth-icon">
-                                <img src="@/assets/icons/login-icon.svg" alt="login">
-                            </span>
-                        </a>
-                    </template>
-                    <template v-else>
-                        <router-link
-                            :to="{ name: 'profile' }"
-                            class="header-right__auth flex align-items-center gap-3"
-                            :title="pollsStore.unreadCount > 0 ? `Нових голосувань: ${pollsStore.unreadCount}` : undefined"
-                        >
-                            <span class="header-right__auth-icon">
-                                <img src="@/assets/icons/profile-icon.svg" alt="profile">
-                            </span>
-                            <span v-if="pollsStore.unreadCount > 0" class="header-polls-badge">{{ pollsUnreadLabel }}</span>
-                        </router-link>
-                    </template>
-                </div>
-                <button @click="toggleBurger" class="header-burger">
-                    <span
-                        v-if="userStore.isLoggedIn && pollsStore.unreadCount > 0 && !isBurgerOpen"
-                        class="header-polls-badge header-polls-badge--burger"
-                    >{{ pollsUnreadLabel }}</span>
-                    <img src="@/assets/images/burger-icon.svg" alt="menu" class="header-burger-icon" :class="{ 'header-burger-icon--hidden': isBurgerOpen }">
-                    <img src="@/assets/images/burger-icon-close.svg" alt="close" class="header-burger-icon header-burger-icon--close" :class="{ 'header-burger-icon--visible': isBurgerOpen }">
-                </button>
+
+            <div class="header-auth">
+                <template v-if="!userStore.isLoggedIn">
+                    <button type="button" class="header-auth__register" @click="registerRef?.showDia()"><span class="hdr-text">Реєстрація</span></button>
+                    <button type="button" class="header-pill" @click="loginRef?.showDia()">
+                        <span class="hdr-text">Вхід</span>
+                        <img src="@/assets/icons/header/top-login.svg" alt="" class="header-pill__arrow">
+                    </button>
+                </template>
+                <router-link
+                    v-else
+                    :to="{ name: 'profile' }"
+                    class="header-pill"
+                    :title="pollsStore.unreadCount > 0 ? `Нових голосувань: ${pollsStore.unreadCount}` : undefined"
+                >
+                    <span class="hdr-text">Кабінет</span>
+                    <img src="@/assets/icons/header/top-login.svg" alt="" class="header-pill__arrow">
+                    <span v-if="pollsStore.unreadCount > 0" class="header-polls-badge">{{ pollsUnreadLabel }}</span>
+                </router-link>
             </div>
+
+            <button type="button" class="header-burger" :aria-expanded="isBurgerOpen" aria-label="Меню" @click="toggleBurger">
+                <span
+                    v-if="userStore.isLoggedIn && pollsStore.unreadCount > 0 && !isBurgerOpen"
+                    class="header-polls-badge header-polls-badge--burger"
+                >{{ pollsUnreadLabel }}</span>
+                <img src="@/assets/images/burger-icon.svg" alt="" class="header-burger__icon" :class="{ 'header-burger__icon--hidden': isBurgerOpen }">
+                <img src="@/assets/images/burger-icon-close.svg" alt="" class="header-burger__icon" :class="{ 'header-burger__icon--hidden': !isBurgerOpen }">
+            </button>
         </div>
-            <img class="header-mask" src="@/assets/images/header-mask.png" alt="header-bg">
+
+        <img class="header-mask" src="@/assets/images/header-mask.png" alt="">
+
+        <!-- Мобільне меню -->
+        <div class="header-burger-content" :class="{ 'header-burger-content--open': isBurgerOpen }">
+            <nav class="header-burger-menu" aria-label="Меню">
+                <router-link
+                    v-for="item of MAIN_NAV"
+                    :key="item.section"
+                    :to="{ name: item.to }"
+                    class="header-burger-link"
+                    :class="{ 'header-burger-link--active': activeSection === item.section }"
+                >{{ item.label }}</router-link>
+
+                <div class="header-burger-divider" />
+
+                <router-link :to="{ name: 'forum' }" class="header-burger-sublink" :class="{ 'header-burger-sublink--active': activeSection === 'forum' }">
+                    <img src="@/assets/icons/header/top-forum.svg" alt=""><span class="hdr-text">Форум</span>
+                </router-link>
+                <router-link :to="{ name: 'market' }" class="header-burger-sublink" :class="{ 'header-burger-sublink--active': activeSection === 'market' }">
+                    <img src="@/assets/icons/header/top-bazar.svg" alt=""><span class="hdr-text">Ринок Valor</span>
+                </router-link>
+                <a href="https://db.valor.in.ua/" target="_blank" rel="noopener noreferrer" class="header-burger-sublink" @click="closeBurger">
+                    <img src="@/assets/icons/header/top-database.svg" alt=""><span class="hdr-text">База даних</span>
+                </a>
+                <router-link :to="{ name: 'tract-calculator' }" class="header-burger-sublink" :class="{ 'header-burger-sublink--active': activeSection === 'tools' }">
+                    <img src="@/assets/icons/header/top-tools.svg" alt=""><span class="hdr-text">Калькулятор трактатів</span>
+                </router-link>
+                <a href="https://db.valor.in.ua/pet-skills" target="_blank" rel="noopener noreferrer" class="header-burger-sublink" @click="closeBurger">
+                    <img src="@/assets/icons/header/top-tools.svg" alt=""><span class="hdr-text">Вміння вихованців</span>
+                </a>
+
+                <div class="header-burger-divider" />
+
+                <div v-if="!userStore.isLoggedIn" class="header-burger-auth">
+                    <button type="button" class="header-auth__register" @click="openRegister"><span class="hdr-text">Реєстрація</span></button>
+                    <button type="button" class="header-pill" @click="openLogin">
+                        <span class="hdr-text">Вхід</span>
+                        <img src="@/assets/icons/header/top-login.svg" alt="" class="header-pill__arrow">
+                    </button>
+                </div>
+                <template v-else>
+                    <router-link :to="{ name: 'profile' }" class="header-pill">
+                        <span class="hdr-text">Особистий кабінет</span>
+                        <img src="@/assets/icons/header/top-login.svg" alt="" class="header-pill__arrow">
+                    </router-link>
+                    <router-link v-if="pollsStore.unreadCount > 0" :to="{ name: 'polls' }" class="header-burger-polls">
+                        Нові голосування
+                        <span class="header-polls-badge header-polls-badge--inline">{{ pollsUnreadLabel }}</span>
+                    </router-link>
+                </template>
+
+                <div class="header-burger-socials">
+                    <a href="https://discord.gg/3Ma5DaMUzQ" target="_blank" rel="noopener noreferrer" aria-label="Discord" @click="closeBurger">
+                        <img src="@/assets/icons/header/top-discord.svg" alt="">
+                    </a>
+                    <a href="https://t.me/+ezWwek1xldA3NzA6" target="_blank" rel="noopener noreferrer" aria-label="Telegram" @click="closeBurger">
+                        <img src="@/assets/icons/header/top-telegram.svg" alt="">
+                    </a>
+                </div>
+            </nav>
         </div>
-        
-        <!-- Burger Menu Content -->
-        <div
-            class="header-burger-content"
-            :class="{ 'header-burger-content--open': isBurgerOpen }"
-        >
-            <div class="header-burger-menu">
-                <ul class="header-burger-list">
-                    <li class="header-burger-item">
-                        <router-link :to="{ name: 'about-server' }" @click="isBurgerOpen = false">Про Сервер</router-link>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <router-link :to="{ name: 'leaderboard' }" @click="isBurgerOpen = false">Таблиця Лідерів</router-link>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <router-link :to="{ name: 'support-project' }" @click="isBurgerOpen = false">Підтримка Проєкту</router-link>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <router-link :to="{ name: 'forum' }" @click="isBurgerOpen = false">Форум</router-link>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <a href="https://db.valor.in.ua/" target="_blank" rel="noopener noreferrer">База даних</a>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <router-link :to="{ name: 'tract-calculator' }" @click="isBurgerOpen = false">Калькулятор трактатів</router-link>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <a href="https://db.valor.in.ua/pet-skills" target="_blank" rel="noopener noreferrer" @click="isBurgerOpen = false">Вміння вихованців</a>
-                        <img src="@/assets/images/burger-menu-divider.svg" alt="divider" class="header-burger-divider">
-                    </li>
-                    <li class="header-burger-item">
-                        <template v-if="!userStore.isLoggedIn">
-                            <span @click="loginRef?.showDia(), isBurgerOpen = false" class="cursor-pointer">Вхід / Реєстрація</span>
-                        </template>
-                        <template v-else>
-                            <router-link :to="{ name: 'profile' }" @click="isBurgerOpen = false" class="header-burger-profile flex align-items-center gap-2">
-                                <span>Особистий кабінет</span>
-                                <img src="@/assets/images/arrow-next.svg" alt="arrow" class="header-burger-profile-arrow">
-                            </router-link>
-                            <router-link
-                                v-if="pollsStore.unreadCount > 0"
-                                :to="{ name: 'polls' }"
-                                @click="isBurgerOpen = false"
-                                class="header-burger-polls flex align-items-center gap-2"
-                            >
-                                Нові голосування
-                                <span class="header-polls-badge header-polls-badge--inline">{{ pollsUnreadLabel }}</span>
-                            </router-link>
-                        </template>
-                    </li>
-                    <li class="header-burger-item flex flex-row align-items-center justify-content-center gap-5">
-                        <a href="https://discord.gg/3Ma5DaMUzQ" target="_blank" rel="noopener noreferrer" @click="isBurgerOpen = false">
-                            <img width="40" src="@/assets/images/discord-icon.svg" alt="discord">
-                        </a>
-                        <a href="https://t.me/+ezWwek1xldA3NzA6" target="_blank" rel="noopener noreferrer" @click="isBurgerOpen = false">
-                            <img width="35" src="@/assets/images/telegram-icon.svg" alt="telegram">
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            
-        </div>
-    </div>
-    
+    </header>
+
     <!-- Modal Components -->
     <Login ref="loginRef" @openRegistration="registerRef?.showDia" @openRecoverPass="recoverRef?.showDia"/>
     <Register ref="registerRef" @openLogin="loginRef?.showDia" />
@@ -322,323 +348,478 @@ function handleClickOutside(event: MouseEvent) {
 </template>
 
 <style scoped lang="scss">
+// Макет: Figma «Valor Server PW», сторінка Home → Header.
+// Шрифт — Vollkorn SC: верхній рядок SemiBold 10/12 px, меню Regular 16 px з трекінгом −0.02em (−0.32 px).
+$text: #f8f8f8;
+$gold-text: linear-gradient(180deg, #f8f8f8 0%, #fadfae 65.94%, #fbd298 94.2%);
+$burger-from: 1080px;
+// вміст хедера, як і раніше: не ширше 1390 px по центру, з боковим відступом 2vw (від 10 до 50 px)
+$side-padding: max(clamp(10px, 2vw, 50px), calc((100% - 1390px) / 2));
+
 .header {
-    background: #0a0a0a;
-    width: 100%;
-    position: relative;
-    z-index: 100;
-    color: #f8f8f8;
     position: fixed;
-    
-    
-    &-inner {
-        padding: 30px clamp(10px, 2vw, 50px) 0 clamp(10px, 2vw, 50px);
-        position: relative;
+    top: 0;
+    left: 0;
+    z-index: 100;
+    width: 100%;
+    background: #0a0a0a;
+    color: $text;
+    font-family: "VollkornSC", serif;
+}
 
-        @media (max-width: 1024px) {
-            padding: 20px 8px 10px 8px;
-        }
+// Великі літери Vollkorn SC сидять вище середини рядка на 0.0825em
+// (висхідна 952, низхідна 441, висота великих 676 одиниць з 1000): опускаємо текст,
+// щоб він стояв по центру поруч з іконками й усередині кнопок і рамок
+.hdr-text {
+    position: relative;
+    top: 0.0825em;
+}
 
-        @media (max-width: 768px) {
-            padding: 20px 20px 10px 20px;
-        }
+.header-dot {
+    display: block;
+    width: 2px;
+    height: 2px;
+    flex-shrink: 0;
+}
+
+// ---------------------------------------------------------------- верхній рядок
+
+.header-top {
+    position: relative;
+    z-index: 102;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    height: 34px;
+    padding: 0 $side-padding 1px;
+
+    @media (max-width: $burger-from) {
+        padding: 0 20px 1px;
+    }
+    background: #0a0a0a;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+
+    // лінія під рядком: світла по краях, зникає до центру
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1px;
+        background: linear-gradient(90deg,
+            rgba(252, 239, 213, 0.2) 0%, rgba(252, 239, 213, 0.2) 26%,
+            rgba(252, 239, 213, 0) 50%,
+            rgba(252, 239, 213, 0.2) 74%, rgba(252, 239, 213, 0.2) 100%);
+        pointer-events: none;
     }
 
-    &-container {
-        max-width: 1390px;
-        width: 100%;
-        margin: 0 auto;
-        position: relative;
-        z-index: 101;
-        gap: clamp(5px, 1vw, 30px);
-    }
-    
-    &-left {
-        gap: clamp(5px, 1vw, 30px);
+    &__links {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        white-space: nowrap;
 
-        &__logo {
-            max-width: clamp(80px, 6vw, 112px);
-        }
-    }
-
-    &-menu {
-        margin-left: clamp(1px, 2vw, 30px);
-
-        @media (max-width: 768px) {
+        @media (max-width: $burger-from) {
             display: none;
         }
-
-        &__list {
-            list-style: none;
-            display: flex;
-            gap: clamp(10px, 2vw, 30px);
-
-            @media (max-width: 1024px) {
-                gap: 5px;
-            }
-        }
-
-        &__item {
-            width: fit-content;
-            transition: all 0.3s ease;
-            opacity: 1;
-
-            &:hover {
-                opacity: 0.7;
-            }
-
-            &--dropdown {
-                position: relative;
-
-                &:hover {
-                    opacity: 1;
-                }
-
-                &.header-menu__item--open .header-menu__dropdown-trigger {
-                    opacity: 0.7;
-                }
-            }
-        }
-
-        &__dropdown-trigger {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            padding: 0;
-            border: none;
-            background: none;
-            color: inherit;
-            font: inherit;
-            cursor: pointer;
-            transition: opacity 0.3s ease;
-
-            &:hover {
-                opacity: 0.7;
-            }
-        }
-
-        &__dropdown-arrow {
-            width: 12px;
-            height: 12px;
-            flex-shrink: 0;
-            transition: transform 0.3s ease;
-            transform: rotate(180deg);
-        }
-
-        &__item--open &__dropdown-arrow {
-            transform: rotate(0deg);
-        }
-
-        &__dropdown {
-            position: absolute;
-            top: calc(100% + 12px);
-            left: 0;
-            z-index: 110;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            width: fit-content;
-            height: auto;
-            min-height: 85px;
-            padding: 15px;
-            gap: 15px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 15px;
-            backdrop-filter: blur(70px);
-            -webkit-backdrop-filter: blur(70px);
-            background:
-                linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)),
-                rgba(0, 0, 0, 0.8);
-            transform-origin: top center;
-        }
-
-        &__dropdown-item {
-            gap: 10px;
-            color: #f8f8f8;
-            text-decoration: none;
-            font-size: 14px;
-            line-height: 1.2;
-            transition: opacity 0.3s ease;
-            white-space: nowrap;
-
-            &:hover {
-                opacity: 0.7;
-            }
-
-            &-icon {
-                width: 18px;
-                height: 15px;
-                flex-shrink: 0;
-            }
-        }
     }
 
-    &-mask {
-        position: absolute;
-        top: 95%;
-        left: 0;
-        width: 100%;
-        height: clamp(50px, 6vw, 113px);
-    }
-
-    &-right {
-        gap: clamp(8px, 2vw, 25px);
-
-        @media (max-width: 1024px) {
-            gap: 8px;
-        }
-
-        &__stats {
-            gap: clamp(25px, 2vw, 45px);
-        }
-
-        &__stat {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-
-            &-label {
-                font-family: "VollkornSC", sans-serif;
-                font-weight: 400;
-                font-size: clamp(10px, 1.2vw, 12px);
-                line-height: 1;
-                letter-spacing: -0.04em;
-                color: rgba(248, 248, 248, 0.7);
-                white-space: nowrap;
-            }
-
-            &-row {
-                display: inline-flex;
-                align-items: center;
-                gap: clamp(4px, 0.8vw, 8px);
-
-                &--online {
-                    position: relative;
-                    gap: 0;
-                }
-            }
-
-            &-icon {
-                flex-shrink: 0;
-
-                &--accounts {
-                    width: clamp(14px, 1.5vw, 20px);
-                    height: clamp(14px, 1.5vw, 20px);
-                }
-
-                &--online, &--offline {
-                    position: absolute;
-                    right: calc(100% + clamp(8px, 2vw, 13px));
-                    top: 50%;
-                    transform: translate(50%, -50%);
-                    width: clamp(40px, 5vw, 60px);
-                    height: clamp(40px, 5vw, 60px);
-                }
-            }
-
-            &-value {
-                font-family: "VollkornSC", sans-serif;
-                font-weight: 400;
-                font-size: clamp(14px, 2vw, 24px);
-                letter-spacing: -0.04em;
-                color: #f8f8f8;
-                white-space: nowrap;
-                line-height: 1;
-            }
-        }
-
-        .social-media {
-            gap: clamp(10px, 1vw, 25px);
-            
-            a {
-                max-height: clamp(15px, 2vw, 20px);
-                transition: all 0.3s ease;
-                opacity: 1;
-
-                &:hover {
-                    opacity: 0.7;
-                }
-            }
-
-            img {
-                max-height: clamp(10px, 2vw, 20px);
-            }
-        }
-
-        &__login {
-            gap: 30px;
-
-            @media (max-width: 1024px) {
-                gap: 5px;
-            }
-
-            @media (max-width: 768px) {
-                display: none !important;
-            }
-        }
-
-        &__auth {
-            position: relative;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            opacity: 1;
-            text-decoration: none;
-            background: rgba(248, 248, 248, 0.1);
-            border-radius: 99px;
-
-            @media (max-width: 1024px) {
-                gap: 5px !important;
-            }
-
-            &:hover {
-                opacity: 0.7;
-            }
-
-            &-icon {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                flex-shrink: 0;
-                width: clamp(28px, 3vw, 32px);
-                height: clamp(28px, 3vw, 32px);
-
-                img {
-                    width: clamp(18px, 2vw, 20px);
-                    height: clamp(18px, 2vw, 20px);
-                    object-fit: contain;
-                }
-            }
-        }
-
-        &__separator {
-            @media (max-width: 768px) {
-                display: none;
-            }
-        }
-
-        .social-media {
-            @media (max-width: 768px) {
-                display: none !important;
-            }
-        }
-    }
-
-    &-burger {
-        display: none;
-        background: none;
+    &__link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 0;
         border: none;
+        background: none;
+        color: $text;
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        text-decoration: none;
+        white-space: nowrap;
         cursor: pointer;
-        padding: 8px;
-        margin-left: 16px;
-        z-index: 1002;
-        position: relative;
+        opacity: 0.8;
+        transition: opacity 0.2s ease;
 
-        @media (max-width: 768px) {
-            display: block;
+        &:hover,
+        &--active {
+            opacity: 1;
         }
     }
 
-    &-burger-icon {
+    &__icon {
+        display: block;
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+    }
+
+    &__right {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 25px;
+        margin-left: auto;
+        white-space: nowrap;
+
+        @media (max-width: $burger-from) {
+            gap: 16px;
+            width: 100%;
+            justify-content: space-between;
+        }
+    }
+
+    // на телефоні соцмережі — у бургер-меню
+    &__desktop {
+        @media (max-width: $burger-from) {
+            display: none !important;
+        }
+    }
+}
+
+.header-tools {
+    position: relative;
+
+    &__chevron {
+        display: block;
+        width: 10px;
+        height: 10px;
+        transition: transform 0.25s ease;
+    }
+
+    &--open &__chevron {
+        transform: rotate(180deg);
+    }
+
+    &--open > .header-top__link {
+        opacity: 1;
+    }
+
+    &__menu {
+        position: absolute;
+        top: calc(100% + 14px);
+        left: -15px;
+        z-index: 110;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        width: max-content;
+        padding: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        backdrop-filter: blur(70px);
+        -webkit-backdrop-filter: blur(70px);
+        background:
+            linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.1)),
+            rgba(0, 0, 0, 0.8);
+        text-transform: none;
+        transform-origin: top center;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: $text;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 1.2;
+        letter-spacing: normal;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+
+        &:hover {
+            opacity: 0.7;
+        }
+    }
+
+    &__item-icon {
+        width: 18px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+}
+
+.header-stat {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    &__label {
+        opacity: 0.8;
+    }
+
+    &__icon {
+        display: block;
+        width: 12px;
+        height: 12px;
+    }
+
+    // індикатор 60×60 разом із сяйвом, по центру квадрата 12×12, як у макеті
+    &__online {
+        position: relative;
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+
+        img {
+            position: absolute;
+            inset: -200%;
+            width: 500%;
+            height: 500%;
+            max-width: none;
+            pointer-events: none;
+        }
+    }
+
+    &__value {
+        font-size: 12px;
+
+        &--offline {
+            color: #e57373;
+        }
+    }
+}
+
+.header-social {
+    display: flex;
+    align-items: center;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+        opacity: 0.7;
+    }
+
+    img {
+        display: block;
+    }
+}
+
+// ---------------------------------------------------------------- головний рядок
+
+.header-main {
+    position: relative;
+    z-index: 101;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 20px $side-padding;
+    background: #0a0a0a;
+
+    @media (max-width: $burger-from) {
+        padding: 8px 20px;
+    }
+
+    &__left {
+        display: flex;
+        align-items: center;
+        gap: clamp(28px, 4.2vw, 60px);
+    }
+
+    &__logo {
+        display: block;
+        flex-shrink: 0;
+
+        img {
+            display: block;
+            width: 150px;
+            height: 32px;
+
+            @media (max-width: $burger-from) {
+                width: 120px;
+                height: auto;
+            }
+        }
+    }
+}
+
+.header-nav {
+    display: flex;
+    align-items: center;
+    gap: clamp(28px, 3.5vw, 50px);
+
+    @media (max-width: $burger-from) {
+        display: none;
+    }
+
+    &__item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        color: $text;
+        font-size: 16px;
+        line-height: 18px;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: opacity 0.2s ease;
+
+        &:hover {
+            opacity: 0.7;
+        }
+
+        &--active {
+            &:hover {
+                opacity: 1;
+            }
+
+            .header-nav__text {
+                background: $gold-text;
+                -webkit-background-clip: text;
+                background-clip: text;
+                color: transparent;
+            }
+
+            .header-nav__ornament {
+                display: flex;
+            }
+        }
+    }
+
+    // Рамка навколо активного пункту: орнамент з макета знизу і його дзеркальна копія зверху
+    // (завитки по краях, тонка золота смужка між ними). Ширина — 108 px, як у макеті, або ширше під довгий підпис.
+    &__ornament {
+        position: absolute;
+        left: 50%;
+        display: none;
+        align-items: flex-end;
+        width: max(108px, calc(100% + 28px));
+        height: 13px;
+        transform: translateX(-50%);
+        pointer-events: none;
+
+        &--bottom {
+            top: calc(50% + 4.5px);
+        }
+
+        &--top {
+            top: calc(50% - 17.5px);
+            transform: translateX(-50%) scaleY(-1);
+        }
+
+        i {
+            flex-shrink: 0;
+            width: 12px;
+            height: 100%;
+            background: url("@/assets/icons/header/nav-active-sm.svg") no-repeat;
+            background-size: 108px 13px;
+
+            &:first-child { background-position: left top; }
+            &:last-child { background-position: right top; }
+        }
+
+        b {
+            flex: 1;
+            height: 1px;
+            background: #fbd298;
+        }
+    }
+}
+
+// реєстрація і вхід праворуч у головному рядку
+.header-auth {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+
+    @media (max-width: $burger-from) {
+        display: none;
+    }
+
+    &__register {
+        padding: 0;
+        border: none;
+        background: none;
+        color: $text;
+        font-family: inherit;
+        font-size: 16px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 0.2s ease;
+
+        &:hover {
+            opacity: 1;
+        }
+    }
+}
+
+.header-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 31px;
+    padding: 0 15px;
+    border: none;
+    border-radius: 51px;
+    background: rgba(250, 250, 250, 0.1);
+    color: $text;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover {
+        background: rgba(250, 250, 250, 0.18);
+    }
+
+    // іконка «Back» з макета, віддзеркалена (вказує вправо)
+    &__arrow {
+        display: block;
+        width: 12px;
+        height: 12px;
+        transform: scaleX(-1);
+    }
+}
+
+// м'яке затінення під хедером
+.header-mask {
+    position: absolute;
+    top: 95%;
+    left: 0;
+    z-index: 100;
+    width: 100%;
+    height: clamp(50px, 6vw, 113px);
+    pointer-events: none;
+}
+
+// ---------------------------------------------------------------- бургер
+
+.header-burger {
+    position: relative;
+    z-index: 1002;
+    display: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+
+    @media (max-width: $burger-from) {
+        display: block;
+    }
+
+    &__icon {
         position: absolute;
         top: 50%;
         left: 50%;
@@ -648,136 +829,119 @@ function handleClickOutside(event: MouseEvent) {
         &--hidden {
             opacity: 0;
         }
-
-        &--close {
-            opacity: 0;
-
-            &.header-burger-icon--visible {
-                opacity: 1;
-            }
-        }
-    }
-
-    &-burger-content {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        background: #0a0a0a;
-        height: 0;
-        transition: height 0.3s ease-out;
-        z-index: 1001;
-        overflow: hidden;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-
-        &--open {
-            height: calc(100dvh - 100%);
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: rgba(248, 248, 248, 0.35) transparent;
-
-            &::-webkit-scrollbar {
-                width: 3px;
-            }
-
-            &::-webkit-scrollbar-track {
-                background: transparent;
-            }
-
-            &::-webkit-scrollbar-thumb {
-                border-radius: 99px;
-                background: rgba(248, 248, 248, 0.35);
-            }
-        }
-    }
-
-    &-burger-menu {
-        padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px));
-        display: flex;
-        justify-content: center;
-        position: relative;
-        z-index: 2;
-    }
-
-    &-burger-list {
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0;
-        width: 100%;
-        max-width: 400px;
-    }
-
-    &-burger-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        width: 100%;
-        padding: 20px 0 0 0;
-
-        a {
-            color: #f8f8f8;
-            text-decoration: none;
-            font-size: 18px;
-            text-align: center;
-        }
-
-        span {
-            color: #f8f8f8;
-            font-size: 24px;
-            text-align: center;
-        }
-    }
-
-    &-burger-profile {
-        color: #f8f8f8;
-        text-decoration: none;
-        font-size: 24px;
-        text-align: center;
-        transition: all 0.3s ease;
-        opacity: 1;
-
-        &:hover {
-            opacity: 0.7;
-        }
-
-        &-arrow {
-            width: 24px;
-            height: auto;
-        }
-    }
-
-    &-burger-divider {
-        margin-top: 20px;
-    }
-
-    &-burger-background {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 40%;
-        z-index: 0;
-        overflow: hidden;
-    }
-
-    &-burger-bg-image {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        object-position: bottom;
-        opacity: 0.3;
     }
 }
 
+.header-burger-content {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 1001;
+    height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: #0a0a0a;
+    transition: height 0.3s ease-out;
+    -webkit-overflow-scrolling: touch;
+
+    &--open {
+        height: calc(100dvh - 100%);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(248, 248, 248, 0.35) transparent;
+    }
+}
+
+.header-burger-menu {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 28px 20px calc(28px + env(safe-area-inset-bottom, 0px));
+}
+
+.header-burger-link {
+    color: $text;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+
+    &--active {
+        background: $gold-text;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+}
+
+.header-burger-sublink {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: $text;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    text-decoration: none;
+    opacity: 0.8;
+
+    img {
+        display: block;
+        width: 14px;
+        height: 14px;
+    }
+
+    &--active {
+        color: #fbd298;
+        opacity: 1;
+    }
+}
+
+.header-burger-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(252, 239, 213, 0), rgba(252, 239, 213, 0.25), rgba(252, 239, 213, 0));
+}
+
+.header-burger-auth {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.header-burger-polls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #fbd298;
+    font-family: "Candara", sans-serif;
+    font-size: 16px;
+    text-decoration: none;
+}
+
+.header-burger-socials {
+    display: flex;
+    align-items: center;
+    gap: 36px;
+
+    img {
+        display: block;
+        height: 24px;
+        width: auto;
+    }
+}
+
+// ---------------------------------------------------------------- лічильник нових голосувань
+
 .header-polls-badge {
     position: absolute;
-    top: -6px;
-    right: -8px;
+    top: -7px;
+    right: -9px;
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
@@ -788,30 +952,20 @@ function handleClickOutside(event: MouseEvent) {
     font-size: 11px;
     font-weight: 700;
     line-height: 18px;
+    letter-spacing: normal;
     text-align: center;
     pointer-events: none;
     animation: header-polls-pulse 1.6s infinite;
 
     &--burger {
-        top: -14px;
-        right: -18px;
+        top: -2px;
+        right: -4px;
         z-index: 3;
     }
 
     &--inline {
         position: static;
         animation: none;
-    }
-}
-
-.header-burger-item .header-burger-polls {
-    margin-top: 14px;
-    font-size: 16px;
-    color: #fbd298;
-
-    .header-polls-badge {
-        font-size: 11px;
-        color: #fff;
     }
 }
 
@@ -823,7 +977,7 @@ function handleClickOutside(event: MouseEvent) {
 
 .header-dropdown-enter-active,
 .header-dropdown-leave-active {
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
 .header-dropdown-enter-from,
@@ -831,12 +985,4 @@ function handleClickOutside(event: MouseEvent) {
     opacity: 0;
     transform: translateY(-8px) scale(0.98);
 }
-
-.header-dropdown-enter-to,
-.header-dropdown-leave-from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-}
-
-
 </style>
