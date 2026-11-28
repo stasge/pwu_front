@@ -74,6 +74,14 @@ export const DONATE_ADMIN_STATUS_LABELS: Record<DonateAdminStatus, string> = {
 
 export const DONATE_PURPOSE_PREFIX = 'НА РОЗВИТОК СЕРВЕРУ'
 
+// Реквізити — ті самі, що на сторінці «Підтримати проєкт»
+export const DONATE_REQUISITES: { label: string, value: string }[] = [
+    { label: 'Отримувач', value: 'ФОП Тимошенко Дарина Юріївна' },
+    { label: 'Рахунок (IBAN)', value: 'UA923052990000026000040719633' },
+    { label: 'Код отримувача', value: '3657408504' },
+    { label: 'Банк', value: 'АТ КБ "ПРИВАТБАНК"' },
+]
+
 export const formatGold = (value: string | null) => {
     if (value == null) return '—'
     const n = Number(value)

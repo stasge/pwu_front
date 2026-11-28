@@ -17,6 +17,7 @@ import PromoCode from './modals/PromoCode.vue';
 import { useI18n } from 'vue-i18n'
 import AllRefersModal from './modals/AllRefersModal.vue';
 import ProfileActivity from './ProfileActivity.vue';
+import TopUpModal from './modals/TopUpModal.vue';
 import { formatGold, useGoldTotals } from '@/composables/useGoldTotals';
 import { usePollsStore } from '@/stores/pollsStore';
 import { ukPlural } from '@/utils/dateUtils';
@@ -28,6 +29,7 @@ const changeNameRef = ref()
 const changeMainPasswordRef = ref()
 const promoCodeRef = ref()
 const allRefersModalRef = ref()
+const topUpModalRef = ref<InstanceType<typeof TopUpModal> | null>(null)
 const filesBase = import.meta.env.VITE_FILES_URL
 
 const userStore = useUserStore()
@@ -357,6 +359,14 @@ watch(
                             <p data-label="Дата створення:">{{ formatKyivDate(user.created_at) }}</p>
                             <p data-label="Час до видалення:">{{ user.deletion_date ? calculateTimeLeft(user.deletion_date) : '-' }}</p>
                             <div class="game-acc__actions flex gap-2">
+                                <button
+                                    v-if="!user.is_deleted && user.id_game > 0"
+                                    class="game-acc__top-up-btn"
+                                    @click="topUpModalRef?.showDia(user.id_game, user.username)"
+                                >
+                                    <img width="20" height="20" src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
+                                    <span>Поповнити</span>
+                                </button>
                                 <button class="game-acc__change-password-btn" @click="changeGameAccPassRef.showDia(user.id)">
                                     <img width="20" height="20" src="@/assets/images/feather.svg" alt="Edit">
                                     <span>Змінити пароль</span>
@@ -381,6 +391,7 @@ watch(
             <ProfileActivity v-if="userStore.user?.game_user.length" />
         </div>
     </div>
+    <TopUpModal ref="topUpModalRef" />
     <Modal v-model:showed="showed">
         <template #header>
             <h2 class="modal__title">Створення ігрового акаунту</h2>
@@ -1033,6 +1044,10 @@ watch(
             width: 100%;
             justify-content: space-between;
         }
+    }
+
+    &__top-up-btn {
+        @extend .game-acc__change-password-btn;
     }
 
     &__change-password-btn {

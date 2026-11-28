@@ -1,15 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
 import { useToast } from 'vue-toastification';
+import { useUserStore } from '@/stores/userStore';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
-import DonateHistory from '@/components/donate/DonateHistory.vue';
-import { useUserStore } from '@/stores/userStore';
-import { fetchPost } from '@/utils/fetchApi';
-import { DONATE_PURPOSE_PREFIX, type DonateInfo } from '@/models/donate';
 
 const toast = useToast()
 const userStore = useUserStore()
+
 
 const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text).then(() => {
@@ -18,39 +15,6 @@ const copyToClipboard = (text: string) => {
         console.error('Помилка при копіюванні тексту:', err);
     });
 };
-
-// Персональний код для автоматичного зарахування: свій для кожного ігрового акаунта
-const donate = ref<DonateInfo | null>(null)
-const donateError = ref(false)
-const selectedGameId = ref<number | null>(null)
-
-const selectedAccount = computed(() =>
-    donate.value?.accounts.find(a => a.game_id === selectedGameId.value) ?? donate.value?.accounts[0] ?? null
-)
-const purpose = computed(() =>
-    selectedAccount.value ? `${DONATE_PURPOSE_PREFIX} ${selectedAccount.value.code}` : `"${DONATE_PURPOSE_PREFIX}"`
-)
-const hasRemainder = computed(() => Number(selectedAccount.value?.remainder ?? 0) > 0)
-const uahPerGold = computed(() => (donate.value?.uah_per_gold ?? '3').replace(/\.00$/, ''))
-
-const loadDonate = async () => {
-    donateError.value = false
-    try {
-        const resp = await fetchPost('user/donate', {})
-        donate.value = resp?.data ?? null
-        if (donate.value?.accounts.length && !donate.value.accounts.some(a => a.game_id === selectedGameId.value)) {
-            selectedGameId.value = donate.value.accounts[0].game_id
-        }
-    } catch {
-        donate.value = null
-        donateError.value = true
-    }
-}
-
-watch(() => userStore.isLoggedIn, (loggedIn) => {
-    if (loggedIn) loadDonate()
-    else donate.value = null
-}, { immediate: true })
 </script>
 <template>
     <Header />
@@ -124,70 +88,36 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
                     </div>
                 </div>
                 
-                <div v-if="donate && donate.accounts.length > 1" class="support-project__payment-item">
-                    <span class="support-project__payment-label">Ігровий акаунт для зарахування:</span>
-                    <div class="support-project__accounts">
-                        <button
-                            v-for="account in donate.accounts"
-                            :key="account.game_id"
-                            type="button"
-                            class="support-project__account"
-                            :class="{ 'support-project__account--active': account.game_id === selectedAccount?.game_id }"
-                            @click="selectedGameId = account.game_id"
-                        >{{ account.login }}</button>
-                    </div>
-                </div>
                 <div class="support-project__payment-item">
-                    <span class="support-project__payment-label">
-                        Призначення платежу<template v-if="selectedAccount && donate && donate.accounts.length === 1"> (акаунт {{ selectedAccount.login }})</template>:
-                    </span>
+                    <span class="support-project__payment-label">Призначення платежу:</span>
                     <div class="support-project__payment-value-container">
-                        <span class="support-project__payment-value">{{ purpose }}</span>
-                        <img src="@/assets/images/copy-icon.svg" alt="Copy" class="support-project__payment-copy" @click="copyToClipboard(selectedAccount ? purpose : DONATE_PURPOSE_PREFIX)">
+                        <span class="support-project__payment-value">"НА РОЗВИТОК СЕРВЕРУ"</span>
+                        <img src="@/assets/images/copy-icon.svg" alt="Copy" class="support-project__payment-copy" @click="copyToClipboard('&quot;НА РОЗВИТОК СЕРВЕРУ&quot;')">
                     </div>
-                    <p v-if="selectedAccount" class="support-project__payment-hint">
-                        Код <b>{{ selectedAccount.code }}</b> обов’язково має бути в призначенні платежу: за ним голда автоматично надійде саме на акаунт {{ selectedAccount.login }}.
-                        <template v-if="hasRemainder"> Залишок {{ selectedAccount.remainder }} грн з попередніх платежів додасться до наступного.</template>
-                    </p>
-                    <p v-else-if="!userStore.isLoggedIn" class="support-project__payment-hint">
-                        Увійдіть на сайт, щоб отримати особистий код для автоматичного зарахування голди.
-                    </p>
-                    <p v-else-if="donate && !donate.accounts.length" class="support-project__payment-hint">
-                        Додайте ігровий акаунт у профілі, щоб отримати особистий код для автоматичного зарахування голди.
-                    </p>
-                    <p v-else-if="donateError" class="support-project__payment-hint support-project__payment-hint--error">
-                        Не вдалося завантажити особистий код. Оновіть сторінку трохи згодом.
-                    </p>
                 </div>
             </div>
             
             <div class="support-project__payment-qr">
                 <img src="@/assets/images/privat-qr-code.png" alt="QR Code" class="support-project__payment-qr-image">
-                <p v-if="selectedAccount" class="support-project__payment-qr-note">Після сканування QR-коду допишіть у призначення платежу свій код {{ selectedAccount.code }}</p>
             </div>
             
             <div class="support-project__payment-instructions">
                 <h4 class="support-project__payment-instructions-title">УВАГА!</h4>
-                <template v-if="donate?.enabled && selectedAccount">
-                    <p class="support-project__payment-instructions-text">
-                        Голда зараховується <i>автоматично</i>, щойно платіж надійде на рахунок (зазвичай за кілька хвилин): {{ uahPerGold }} грн = 1 золота монета, у бонусні періоди — з бонусом.
-                        Головне — скопіюйте <i>призначення платежу з кодом</i> без змін.
-                    </p>
-                    <p class="support-project__payment-instructions-link">
-                        Якщо платіж без коду або голда не надійшла протягом доби, надішліть <i>квитанцію</i> та <i>логін ігрового акаунта</i> в приватні повідомлення discord — Oleksandr (volvan_007). Посилання на нього є в розділі "правила" нашого <a class="support-project__payment-discord-link" href="https://discord.gg/3Ma5DaMUzQ">дискорду</a>
-                    </p>
-                </template>
-                <template v-else>
-                    <p class="support-project__payment-instructions-text">
-                        Обов'язково завантажте <i>Квитанцію</i> та <i>Логін ІГРОВОГО Акаунту</i> (використовується для входу в гру) в приватні повідомлення discord — Oleksandr (volvan_007), щоб отримати бонус.
-                    </p>
-                    <p class="support-project__payment-instructions-link">
-                        Посилання на нього можна знайти у розділі "правила" нашого <a class="support-project__payment-discord-link" href="https://discord.gg/3Ma5DaMUzQ">дискорду</a>
-                    </p>
-                </template>
+                <p class="support-project__payment-instructions-text">
+                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Поповнити» біля потрібного ігрового акаунта й скопіюйте призначення платежу з особистим кодом — голда надійде сама.
+                    <router-link v-if="userStore.isLoggedIn" :to="{ name: 'profile' }" class="support-project__payment-discord-link">Перейти в кабінет</router-link>
+                </p>
+                <p class="support-project__payment-instructions-text">
+                    Обов'язково завантажте <i>Квитанцію</i> та <i>Логін ІГРОВОГО Акаунту</i> (використовується для входу в гру) в приватні повідомлення discord — Oleksandr (volvan_007), щоб отримати бонус.
+                </p>
+                <p class="support-project__payment-instructions-link">
+                    Посилання на нього можна знайти у розділі "правила" нашого <a class="support-project__payment-discord-link" href="https://discord.gg/3Ma5DaMUzQ">дискорду</a>
+                    
+                </p>
             </div>
         </div>
-        <DonateHistory v-if="donate && donate.payments.length" :payments="donate.payments" @refresh="loadDonate" />
+
+        
     </div>
     <Footer />
 </template>
@@ -376,33 +306,6 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
         }
     }
 
-    &__accounts {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-
-    &__account {
-        padding: 6px 14px;
-        border: 1px solid rgba(248, 248, 248, 0.2);
-        border-radius: 5px;
-        background: rgba(0, 0, 0, 0.35);
-        color: #f8f8f8;
-        font-family: "Candara", sans-serif;
-        font-size: 15px;
-        cursor: pointer;
-        transition: border-color 0.2s ease, color 0.2s ease;
-
-        &:hover {
-            border-color: rgba(251, 210, 152, 0.6);
-        }
-
-        &--active {
-            border-color: #fbd298;
-            color: #fbd298;
-        }
-    }
-
     &__payment {
         max-width: 1205px;
         margin: clamp(20px, 5vw, 100px) auto clamp(20px, 5vw, 50px);
@@ -500,33 +403,6 @@ watch(() => userStore.isLoggedIn, (loggedIn) => {
             @media (max-width: 1024px) {
                 flex: 1;
             }
-        }
-
-        &-hint {
-            margin: 0;
-            font-family: "Candara", sans-serif;
-            font-size: clamp(12px, 1vw, 15px);
-            line-height: 150%;
-            color: rgba(248, 248, 248, 0.75);
-
-            b {
-                color: #fbd298;
-                font-weight: 400;
-                letter-spacing: 0.04em;
-            }
-
-            &--error {
-                color: #ff8a8a;
-            }
-        }
-
-        &-qr-note {
-            max-width: 260px;
-            margin: 12px 0 0;
-            font-family: "Candara", sans-serif;
-            font-size: 14px;
-            line-height: 140%;
-            color: rgba(248, 248, 248, 0.75);
         }
 
         &-qr-image {
