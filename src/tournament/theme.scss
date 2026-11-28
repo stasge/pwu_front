@@ -1125,6 +1125,12 @@ $text: #f8f8f8;
         .bracket-match { min-width: 340px; }
     }
 
+    .bracket--size-4 {
+        .bracket__col { min-width: 460px; }
+        .bracket__col--finals { min-width: 470px; }
+        .bracket-match { min-width: 400px; }
+    }
+
     .bracket--size-6 {
         .bracket__col { min-width: 520px; }
         .bracket__col--finals { min-width: 530px; }
@@ -1132,6 +1138,7 @@ $text: #f8f8f8;
     }
 
     .bracket--size-3,
+    .bracket--size-4,
     .bracket--size-6 {
         .bracket-match__name {
             padding-top: 6px;
@@ -1346,9 +1353,29 @@ $text: #f8f8f8;
         align-items: flex-start;
         gap: 6px;
 
-        .match-copy-btn {
+        .match-copy-btn,
+        .match-copy-pair {
             order: 1;
             margin-top: 4px;
+        }
+
+        .match-copy-pair {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+
+            .match-copy-btn { margin-top: 0; }
+        }
+
+        .match-copy-btn--num {
+            width: auto;
+            min-width: 36px;
+            gap: 3px;
+            padding: 0 6px;
+            font-family: 'Candara', sans-serif;
+            font-size: 12px;
+
+            .pi { font-size: 11px; }
         }
 
         .bracket-match {

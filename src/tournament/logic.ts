@@ -23,11 +23,13 @@ export const TEAM_SLOTS = 8
 export const FORMATS = [
     { id: 2, label: '2×2' },
     { id: 3, label: '3×3' },
+    { id: 4, label: '4×4' },
     { id: 6, label: '6×6' },
 ]
 export const TEAM_FORMATS = [
     { id: 2, label: '2×2' },
     { id: 3, label: '3×3' },
+    { id: 4, label: '4×4' },
 ]
 export const CLASSES = ['чарівник', 'воїн', 'лучник', 'друїд', 'жрець', 'перевертень']
 export const CATEGORIES: Category[] = ['90-98', '99+']
@@ -184,7 +186,7 @@ export function setTeamRegistration(data: TournamentData, cat: Category, enabled
     if (enabled === isTeamReg(data, cat)) return
     data.teamRegistration[cat] = enabled
     if (enabled) {
-        if (playersPerTeam(data, cat) === 6) data.formats[cat] = 2
+        if (!TEAM_FORMATS.some((f) => f.id === playersPerTeam(data, cat))) data.formats[cat] = 2
         data.teams[cat] = chunkPlayersToTeams(data.players[cat] || [], playersPerTeam(data, cat))
     } else {
         data.players[cat] = flattenTeamsToPlayers(data.teams[cat]).slice(0, slotCount(data, cat))
@@ -368,7 +370,7 @@ function buildDiverseTeamOnce(data: TournamentData, available: string[], count: 
     return team
 }
 
-/** 3×3 / 6×6 — чистий рандом; 2×2 — максимум різних класів. */
+/** 3×3 / 4×4 / 6×6 — чистий рандом; 2×2 — максимум різних класів. */
 export function pickRandomTeam(data: TournamentData, available: string[], count: number): string[] {
     if (available.length < count) return []
     if (count !== 2) return shuffle(available).slice(0, count)
@@ -1239,7 +1241,9 @@ export function undoDisqualification(tour: CategoryTournament, teamId: string) {
 
 /* ===== Оголошення для чату ===== */
 
-const MATCH_ANNOUNCE_MAX = 80
+/** Скільки символів уміщає чат гри (звірено зі скріншотом): торг — 79, системний — 120.
+ *  Бої (групи, сітка, за 3 місце) йдуть у торг; фінал і переможці — у системний. */
+const MATCH_ANNOUNCE_MAX = 79
 const FINAL_ANNOUNCE_MAX = 120
 
 function announceTeamLabel(data: TournamentData, cat: Category, id: string | null, { spaced = false } = {}) {
@@ -1287,26 +1291,43 @@ function fitAnnounceText(compose: () => string, parts: Record<string, string>, m
     return shrinkAnnounceParts(compose, parts, maxLen).slice(0, maxLen)
 }
 
-function buildFinalAnnounce(data: TournamentData, cat: Category, match: Match) {
-    const winnerId = match.p1 && match.p2 ? resolveMatchWinner(match) : null
-    const { s1, s2 } = matchAnnounceScores(match)
-    if (winnerId) {
-        const score = winnerId === match.p1 ? `${Number(s1)}:${Number(s2)}` : `${Number(s2)}:${Number(s1)}`
-        const parts = { winners: announceTeamLabel(data, cat, winnerId, { spaced: true }) }
-        const head = `Переможцями PvP-турніру ${announceFormatLabel(data, cat)} ${announceCategoryPhrase(cat, { inside: true })} з рахунком ${score} стають `
-        return fitAnnounceText(() => `${head}${parts.winners}!`, parts, FINAL_ANNOUNCE_MAX)
+/**
+ * Склади команд для системного чату: спершу « / », якщо не влазить — «/» без пробілів,
+ * і лише в крайньому разі (напр. 6×6 з довгими ніками) — обрізання з «…».
+ */
+function fitTeamsLine(data: TournamentData, cat: Category, ids: (string | null)[], compose: (labels: string[]) => string) {
+    for (const spaced of [true, false]) {
+        const text = compose(ids.map((id) => announceTeamLabel(data, cat, id, { spaced })))
+        if (text.length <= FINAL_ANNOUNCE_MAX) return text
     }
-    const parts = {
-        left: announceTeamLabel(data, cat, match.p1, { spaced: true }),
-        right: announceTeamLabel(data, cat, match.p2, { spaced: true }),
-    }
-    const head = `Фінал PvP-турніру ${announceFormatLabel(data, cat)} ${announceCategoryPhrase(cat)}: `
-    return fitAnnounceText(() => `${head}${parts.left} (${s1}) vs ${parts.right} (${s2})`, parts, FINAL_ANNOUNCE_MAX)
+    const parts: Record<string, string> = Object.fromEntries(ids.map((id, i) => [i, announceTeamLabel(data, cat, id)]))
+    return fitAnnounceText(() => compose(ids.map((_, i) => parts[i])), parts, FINAL_ANNOUNCE_MAX)
 }
 
-/** Стисле оголошення бою для чату (≤80). Фінал — окремий формат (≤120). */
+/**
+ * Оголошення фіналу для системного чату — два повідомлення:
+ * перше про турнір, друге — команди й рахунок (або переможці).
+ */
+export function buildFinalAnnounce(data: TournamentData, cat: Category, match: Match): [string, string] {
+    const winnerId = match.p1 && match.p2 ? resolveMatchWinner(match) : null
+    const { s1, s2 } = matchAnnounceScores(match)
+    const format = announceFormatLabel(data, cat)
+    if (winnerId) {
+        const score = winnerId === match.p1 ? `${Number(s1)}:${Number(s2)}` : `${Number(s2)}:${Number(s1)}`
+        return [
+            `Переможцями PvP-турніру ${format} ${announceCategoryPhrase(cat, { inside: true })} з рахунком ${score} стають:`,
+            fitTeamsLine(data, cat, [winnerId], ([w]) => `${w}!`),
+        ]
+    }
+    return [
+        `Фінал PvP-турніру ${format} ${announceCategoryPhrase(cat)}:`,
+        fitTeamsLine(data, cat, [match.p1, match.p2], ([l, r]) => `${l} (${s1}) vs ${r} (${s2})`),
+    ]
+}
+
+/** Стисле оголошення бою для торгу (≤79). Фінал — buildFinalAnnounce (системний, два повідомлення). */
 export function buildMatchAnnounce(data: TournamentData, cat: Category, match: Match, stage: string) {
-    if (stage === 'Фінал') return buildFinalAnnounce(data, cat, match)
+    if (stage === 'Фінал') return buildFinalAnnounce(data, cat, match).join(' ')
     const bestOf = Number(match.bestOf) || 1
     const { s1, s2 } = matchAnnounceScores(match)
     const parts = {

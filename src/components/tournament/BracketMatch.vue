@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
+    buildFinalAnnounce,
     buildMatchAnnounce,
     bracketMatchWinner,
     bracketSlotPending,
@@ -26,6 +27,8 @@ const { run, copyText } = useTournamentAction()
 const tour = computed(() => props.data.tournaments[props.cat])
 const winner = computed(() => bracketMatchWinner(tour.value.bracket, props.match))
 const ready = computed(() => !!props.match.p1 && !!props.match.p2)
+const isFinal = computed(() => props.stage === 'Фінал')
+const finalAnnounce = computed(() => (isFinal.value ? buildFinalAnnounce(props.data, props.cat, props.match) : []))
 
 /** Порожній слот: TBD — суперник ще визначається, bye/— — суперника не буде */
 const emptyName = (side: 'p1' | 'p2', other: string | null, byeName: string) =>
@@ -50,8 +53,19 @@ const onInput = (side: 1 | 2, event: Event) => {
 </script>
 <template>
     <div class="bracket-match-wrap">
+        <!-- фінал іде в системний чат двома повідомленнями: про турнір, далі команди й рахунок -->
+        <div v-if="editable && isFinal" class="match-copy-pair">
+            <button
+                v-for="(text, i) in finalAnnounce"
+                :key="i"
+                type="button"
+                class="match-copy-btn match-copy-btn--num"
+                :title="`Копіювати повідомлення ${i + 1} (системний): ${text}`"
+                @click="copyText(text, `Повідомлення ${i + 1} скопійовано`)"
+            ><i class="pi pi-copy"></i>{{ i + 1 }}</button>
+        </div>
         <button
-            v-if="editable"
+            v-else-if="editable"
             type="button"
             class="match-copy-btn"
             title="Копіювати оголошення"

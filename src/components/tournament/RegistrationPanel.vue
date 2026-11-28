@@ -51,7 +51,8 @@ const resetInputs = () => {
 watch(bothSolo, (solo) => {
     if (!solo && formCat.value === 'auto') formCat.value = '90-98'
 }, { immediate: true })
-watch(formSize, resetInputs)
+// immediate: панель перемонтовується при перемиканні вкладок, а formSize тоді вже 2–4
+watch(formSize, resetInputs, { immediate: true })
 watch(formCat, (cat) => {
     if (cat !== 'auto') inputs.value.forEach((i) => (i.level = defaultLevelForCategory(cat)))
 })
