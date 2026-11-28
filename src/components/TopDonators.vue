@@ -2,16 +2,16 @@
 import { ref } from 'vue';
 
 const donators = ref([
-    'Рома', 
-    'COCK',
+    'Рома',
+    'Інкогніто',
     'Anonymous',
+    'Decim',
     'Gev99',
     'PalpatinTOP',
-    'Dendroid',
-    'хххРАЙххх',
-    'Zebrahead',
-    'Анонім',
     'Verity',
+    'Dendroid',
+    'Zebrahead',
+    'хххРАЙххх',
 ]);
 </script>
 
