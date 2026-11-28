@@ -36,5 +36,10 @@
 - **Відкрите:** ~400 аддонів типів 100–176 (та кілька інших) без тексту ні в `LABEL`, ні в `addons.ts` (показуються кодом з elements.data); ☆☆Неудача в грі синя, а в даних колір 0 і `fixed_props` 0 — джерело кольору невідоме.
 - Пошук на ринку — `components/market/MarketSearch.vue` (лупа, червоний хрестик очищення); у «Товарах» пошук зліва, перемикач і «Обране» справа.
 
+## Автодонат (`/support-project`, `/page/admin-donate`)
+- Типи й підписи статусів — `src/models/donate.ts`; бек — pwu_back `/api/user/donate`, `/api/admin/donate/{list,assign,reject}` (пакет `donate`).
+- SupportProject: для залогіненого гравця — вибір ігрового акаунта, призначення «НА РОЗВИТОК СЕРВЕРУ VALOR-XXXXXX», остача, історія (`components/donate/DonateHistory.vue`). Без входу або без ігрових акаунтів — підказка й старий текст про Discord.
+- AdminDonate — незіставлені/помилкові платежі: зарахувати за кодом або ID ігрового акаунта, відхилити.
+
 ## Інше
 - Інструкція з викладки ринку на прод: `D:\projects\pwdatabase\market-prod-deploy.html`.

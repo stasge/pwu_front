@@ -28,6 +28,7 @@ import TopUpStats from "@/pages/TopUpStats.vue";
 import Polls from "@/pages/Polls.vue";
 import PollPage from "@/pages/PollPage.vue";
 import AdminPolls from "@/pages/AdminPolls.vue";
+import AdminDonate from "@/pages/AdminDonate.vue";
 import AdminTournament from "@/pages/AdminTournament.vue";
 import TournamentLive from "@/pages/TournamentLive.vue";
 import Market from "@/pages/Market.vue";
@@ -117,6 +118,12 @@ const router = createRouter({
           name: "admin-polls",
           meta: { requiresAuth: true, onlyAdmin: true },
           component: AdminPolls,
+        },
+        {
+          path: "/page/admin-donate",
+          name: "admin-donate",
+          meta: { requiresAuth: true, onlyAdmin: true },
+          component: AdminDonate,
         },
         {
           path: "/page/admin-tournament",

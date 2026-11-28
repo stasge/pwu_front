@@ -25,5 +25,13 @@
     "Only an active poll can be finished early": "Достроково завершити можна лише активне опитування",
     "You do not have access permission": "Недостатньо прав доступу",
     "Cannot change options or visibility after the first vote": "Після першого голосу не можна змінювати варіанти чи видимість",
-    "Pass is wrong": "Невірний пароль"
+    "Pass is wrong": "Невірний пароль",
+    "Forbidden": "Недостатньо прав",
+    "Bad code": "Неправильний код",
+    "Unknown code": "Такого коду немає",
+    "Game account is not linked to any site user": "Цей ігровий акаунт не прив’язаний до жодного користувача сайта",
+    "code or game_id is required": "Вкажіть код або ID ігрового акаунта",
+    "Payment cannot be assigned (wrong status, amount or currency)": "Цей платіж не можна зарахувати (статус, сума або валюта)",
+    "Payment cannot be rejected (wrong status)": "Цей платіж не можна відхилити (статус)",
+    "id is required": "Не вказано ID"
 }

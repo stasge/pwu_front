@@ -122,6 +122,9 @@ onMounted(() => {
                     <router-link :to="{ name: 'admin-polls' }" class="fantasy-btn small thin px-3">
                         <span>Керування опитуваннями</span>
                     </router-link>
+                    <router-link :to="{ name: 'admin-donate' }" class="fantasy-btn small thin px-3">
+                        <span>Донати</span>
+                    </router-link>
                 </div>
                 <h1 class="users__title mb-5 text-center">Користувачі</h1>
                 <div class="flex justify-content-start align-items-center mb-3">
