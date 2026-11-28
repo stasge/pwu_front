@@ -1,12 +1,21 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
-import Modal from '@/components/base/modal.vue';
-import DonateHistory from '@/components/donate/DonateHistory.vue';
 import { fetchPost } from '@/utils/fetchApi';
-import { DONATE_PURPOSE_PREFIX, DONATE_REQUISITES, type DonateInfo } from '@/models/donate';
+import { nbuQrLink } from '@/utils/nbuQr';
+import {
+    DONATE_PURPOSE_PREFIX,
+    DONATE_REQUISITES,
+    DONATE_STATUS_LABELS,
+    formatGold,
+    type DonateInfo,
+} from '@/models/donate';
+import goldIcon from '@/assets/images/clan-bonus/3-gold.svg';
 
-// Поповнення одного ігрового акаунта: реквізити, призначення з його кодом VALOR-XXXXXX та історія платежів
+// Поповнення одного ігрового акаунта (кнопка «Поповнити» в профілі):
+// реквізити, призначення з кодом VALOR-XXXXXX цього акаунта, QR-код для застосунку банку та історія платежів.
+// Оформлення — як у вікна щоденної активності (RoleActivityModal).
 const toast = useToast()
 const showed = ref(false)
 const loading = ref(false)
@@ -14,12 +23,34 @@ const error = ref(false)
 const info = ref<DonateInfo | null>(null)
 const gameId = ref<number | null>(null)
 const login = ref('')
+const qrImage = ref('')
+const qrLink = ref('')
 
 const account = computed(() => info.value?.accounts.find(a => a.game_id === gameId.value) ?? null)
 const purpose = computed(() => account.value ? `${DONATE_PURPOSE_PREFIX} ${account.value.code}` : '')
 const payments = computed(() => info.value?.payments.filter(p => p.game_id === gameId.value) ?? [])
-const hasRemainder = computed(() => Number(account.value?.remainder ?? 0) > 0)
+const remainder = computed(() => Number(account.value?.remainder ?? 0))
 const uahPerGold = computed(() => (info.value?.uah_per_gold ?? '3').replace(/\.00$/, ''))
+
+const requisite = (label: string) => DONATE_REQUISITES.find(r => r.label === label)?.value ?? ''
+
+watch(purpose, async value => {
+    qrImage.value = ''
+    qrLink.value = ''
+    if (!value) return
+    const link = nbuQrLink({
+        name: requisite('Отримувач'),
+        iban: requisite('Рахунок (IBAN)'),
+        code: requisite('Код отримувача'),
+        purpose: value,
+    })
+    qrLink.value = link
+    try {
+        qrImage.value = await QRCode.toDataURL(link, { errorCorrectionLevel: 'M', margin: 1, width: 360 })
+    } catch {
+        qrImage.value = ''
+    }
+})
 
 const load = async () => {
     loading.value = true
@@ -41,168 +72,725 @@ const showDia = (id: number, username: string) => {
     load()
 }
 
+const close = () => { showed.value = false }
+
 const copy = (text: string) => {
     navigator.clipboard.writeText(text)
         .then(() => toast.success('Cкопійовано в буфер обміну!'))
         .catch(() => toast.error('Не вдалося скопіювати'))
 }
 
+const onKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') close()
+}
+
+watch(showed, value => {
+    if (value) document.addEventListener('keydown', onKeydown)
+    else document.removeEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+
+const formatTime = (value: string | null) => {
+    if (!value) return '—'
+    const [date, time] = value.split(' ')
+    const [y, m, d] = date.split('-')
+    return `${d}.${m}.${y} ${time?.slice(0, 5) ?? ''}`
+}
+
 defineExpose({ showDia })
 </script>
 <template>
-    <Modal v-model:showed="showed">
-        <template #header>
-            <h2 class="modal__title">Поповнення · {{ login }}</h2>
-        </template>
-        <template #body>
-            <div class="top-up">
-                <p v-if="loading && !info" class="top-up__muted">Завантаження…</p>
-                <p v-else-if="error" class="top-up__error">Не вдалося завантажити дані. Спробуйте трохи згодом.</p>
-                <p v-else-if="info && !account" class="top-up__error">Для цього акаунта поповнення недоступне.</p>
-                <template v-else-if="account">
-                    <div class="top-up__requisites">
-                        <div v-for="item in DONATE_REQUISITES" :key="item.label" class="top-up__row">
-                            <span class="top-up__label">{{ item.label }}</span>
-                            <span class="top-up__value">{{ item.value }}</span>
-                            <button type="button" class="top-up__copy" title="Скопіювати" @click="copy(item.value)">
-                                <img src="@/assets/images/copy-icon.svg" alt="Copy">
-                            </button>
-                        </div>
-                        <div class="top-up__row top-up__row--purpose">
-                            <span class="top-up__label">Призначення платежу</span>
-                            <span class="top-up__value top-up__value--accent">{{ purpose }}</span>
-                            <button type="button" class="top-up__copy" title="Скопіювати" @click="copy(purpose)">
-                                <img src="@/assets/images/copy-icon.svg" alt="Copy">
-                            </button>
+    <Teleport to="body">
+        <Transition name="tu-fade">
+            <div v-if="showed" class="tu-mask" @click.self="close">
+                <div class="tu" role="dialog" aria-modal="true" :aria-label="`Поповнення ${login}`">
+                    <div class="tu__corner tu__corner--top-left"></div>
+                    <div class="tu__corner tu__corner--top-right"></div>
+                    <div class="tu__corner tu__corner--bottom-left"></div>
+                    <div class="tu__corner tu__corner--bottom-right"></div>
+
+                    <button type="button" class="tu__close" aria-label="Закрити" @click="close">
+                        <i class="pi pi-times"></i>
+                    </button>
+
+                    <div class="tu__head">
+                        <span class="tu__coin"><img :src="goldIcon" alt=""></span>
+                        <div class="tu__head-info">
+                            <h2 class="tu__name">Поповнення</h2>
+                            <p class="tu__sub">Ігровий акаунт · {{ login }}</p>
+                            <span v-if="info" class="tu__badge" :class="{ 'tu__badge--off': !info.enabled }">
+                                {{ info.enabled ? 'Автоматичне зарахування' : 'Автозарахування вимкнене' }}
+                            </span>
                         </div>
                     </div>
 
-                    <div class="top-up__notes">
-                        <p>
-                            Код <b>{{ account.code }}</b> обов’язково має бути в призначенні платежу: за ним голда надійде саме на акаунт {{ account.login }}.
-                            Курс: {{ uahPerGold }} грн = 1 золота монета, у бонусні періоди — з бонусом.
-                        </p>
-                        <p v-if="info?.enabled">Голда зараховується автоматично, щойно платіж надійде на рахунок (зазвичай за кілька хвилин).</p>
-                        <p v-else>Автоматичне зарахування тимчасово вимкнене: платіж з кодом буде зараховано, щойно його ввімкнуть.</p>
-                        <p v-if="hasRemainder">Залишок {{ account.remainder }} грн з попередніх платежів додасться до наступного.</p>
-                        <p class="top-up__muted">
-                            Якщо голда не надійшла протягом доби, напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
-                        </p>
-                    </div>
+                    <p v-if="loading && !info" class="tu__state">Завантаження…</p>
+                    <p v-else-if="error" class="tu__state tu__state--error">Не вдалося завантажити дані. Спробуйте трохи згодом.</p>
+                    <p v-else-if="info && !account" class="tu__state tu__state--error">Для цього акаунта поповнення недоступне.</p>
 
-                    <div class="top-up__history">
-                        <div class="top-up__history-header">
-                            <h3>Платежі на цей акаунт</h3>
-                            <button type="button" class="top-up__refresh" title="Оновити" @click="load"><i class="pi pi-refresh"></i></button>
+                    <template v-else-if="account">
+                        <div class="tu__stats">
+                            <div class="tu__stat">
+                                <span class="tu__stat-label">Курс</span>
+                                <span class="tu__stat-value">{{ uahPerGold }} грн <small>= 1 голда</small></span>
+                            </div>
+                            <div class="tu__stat">
+                                <span class="tu__stat-label">Залишок до наступного платежу</span>
+                                <span class="tu__stat-value">{{ account.remainder }} <small>грн</small></span>
+                            </div>
                         </div>
-                        <DonateHistory v-if="payments.length" :payments="payments" />
-                        <p v-else class="top-up__muted">Платежів ще не було.</p>
-                    </div>
-                </template>
+
+                        <div class="tu__divider"></div>
+
+                        <div class="tu__body">
+                            <section class="tu__pay">
+                                <div class="tu__qr">
+                                    <a v-if="qrImage" :href="qrLink" target="_blank" rel="noopener noreferrer" title="Відкрити в застосунку банку">
+                                        <img :src="qrImage" alt="QR-код для оплати">
+                                    </a>
+                                    <span v-else class="tu__qr-empty"><i class="pi pi-qrcode"></i></span>
+                                    <p>Відскануйте в застосунку банку — реквізити й призначення з кодом підставляться самі. З телефона — натисніть на код.</p>
+                                </div>
+
+                                <div class="tu__purpose">
+                                    <span class="tu__purpose-label">Призначення платежу</span>
+                                    <div class="tu__purpose-row">
+                                        <span class="tu__purpose-value">{{ DONATE_PURPOSE_PREFIX }} <span class="tu__nowrap">{{ account.code }}</span></span>
+                                        <button type="button" class="tu__copy" title="Скопіювати" @click="copy(purpose)">
+                                            <i class="pi pi-copy"></i>
+                                        </button>
+                                    </div>
+                                    <p class="tu__purpose-hint">
+                                        Код <b>{{ account.code }}</b> обов’язково має бути в призначенні: за ним голда надійде саме на {{ account.login }}.
+                                    </p>
+                                </div>
+                            </section>
+
+                            <section class="tu__section">
+                                <h3 class="tu__section-title">Реквізити</h3>
+                                <ul class="tu__list">
+                                    <li v-for="item in DONATE_REQUISITES" :key="item.label" class="tu-item">
+                                        <div class="tu-item__body">
+                                            <span class="tu-item__label">{{ item.label }}</span>
+                                            <span class="tu-item__value">{{ item.value }}</span>
+                                        </div>
+                                        <button type="button" class="tu__copy" title="Скопіювати" @click="copy(item.value)">
+                                            <i class="pi pi-copy"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </section>
+
+                            <section class="tu__notes">
+                                <p v-if="info?.enabled">
+                                    <i class="pi pi-bolt"></i>
+                                    Голда зараховується автоматично, щойно платіж надійде на рахунок (зазвичай за кілька хвилин). У бонусні періоди — з бонусом.
+                                </p>
+                                <p v-else>
+                                    <i class="pi pi-clock"></i>
+                                    Автоматичне зарахування зараз вимкнене: платіж з кодом буде зараховано, щойно його ввімкнуть.
+                                </p>
+                                <p v-if="remainder > 0">
+                                    <i class="pi pi-plus-circle"></i>
+                                    Залишок {{ account.remainder }} грн з попередніх платежів додасться до наступного.
+                                </p>
+                                <p class="tu__notes-muted">
+                                    <i class="pi pi-question-circle"></i>
+                                    Голда не надійшла протягом доби? Напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
+                                </p>
+                            </section>
+
+                            <section class="tu__section">
+                                <h3 class="tu__section-title">
+                                    Платежі <span>{{ payments.length }}</span>
+                                    <button type="button" class="tu__refresh" title="Оновити" :disabled="loading" @click="load">
+                                        <i class="pi pi-refresh" :class="{ 'pi-spin': loading }"></i>
+                                    </button>
+                                </h3>
+                                <p v-if="!payments.length" class="tu__empty">Платежів на цей акаунт ще не було.</p>
+                                <ul v-else class="tu__list">
+                                    <li v-for="p in payments" :key="p.id" class="tu-pay" :class="`tu-pay--${p.status}`">
+                                        <span class="tu-pay__icon">
+                                            <i class="pi" :class="{
+                                                'pi-check': p.status === 'credited',
+                                                'pi-clock': p.status === 'pending',
+                                                'pi-eye': p.status === 'review',
+                                                'pi-times': p.status === 'rejected',
+                                            }"></i>
+                                        </span>
+                                        <div class="tu-pay__body">
+                                            <span class="tu-pay__amount">{{ p.amount }} грн</span>
+                                            <span class="tu-pay__meta">{{ formatTime(p.time) }} · {{ DONATE_STATUS_LABELS[p.status] ?? p.status }}</span>
+                                        </div>
+                                        <span v-if="p.gold" class="tu-pay__gold">
+                                            +{{ formatGold(p.gold) }}
+                                            <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
+                                        </span>
+                                    </li>
+                                </ul>
+                            </section>
+                        </div>
+                    </template>
+                </div>
             </div>
-        </template>
-    </Modal>
+        </Transition>
+    </Teleport>
 </template>
 <style scoped lang="scss">
-.top-up {
-    width: min(680px, 84vw);
-    max-height: 68vh;
-    overflow-y: auto;
+.tu-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(3px);
+}
+
+.tu {
+    position: relative;
+    width: min(600px, 100%);
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    padding: 30px;
     color: #f8f8f8;
-    font-family: "Candara", sans-serif;
-    font-size: 15px;
+    background:
+        radial-gradient(120% 60% at 0% 0%, rgba(251, 210, 152, 0.12) 0%, transparent 60%),
+        #111;
+    border: 1px solid rgba(250, 250, 250, 0.08);
+    border-radius: 5px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8);
 
-    p { margin: 0; }
-
-    &__requisites {
-        display: flex;
-        flex-direction: column;
-        border: 1px solid rgba(93, 119, 144, 0.25);
-        border-radius: 5px;
-        overflow: hidden;
+    @media (max-width: 767px) {
+        padding: 22px 16px;
     }
 
-    &__row {
-        display: grid;
-        grid-template-columns: 190px 1fr 32px;
+    &__corner {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        background: url('@/assets/images/profile-corner.svg') no-repeat center / contain;
+        z-index: 1;
+        pointer-events: none;
+
+        &--top-left { top: -1px; left: -1px; }
+        &--top-right { top: -1px; right: -1px; transform: rotate(90deg); }
+        &--bottom-left { bottom: -1px; left: -1px; transform: rotate(-90deg); }
+        &--bottom-right { bottom: -1px; right: -1px; transform: rotate(180deg); }
+    }
+
+    &__close {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        border: 1px solid rgba(250, 250, 250, 0.12);
+        background: rgba(0, 0, 0, 0.4);
+        color: rgba(248, 248, 248, 0.7);
+        cursor: pointer;
+        display: flex;
         align-items: center;
-        gap: 10px;
-        padding: 9px 12px;
-        background: rgba(0, 0, 0, 0.35);
+        justify-content: center;
+        transition: color 0.2s ease, border-color 0.2s ease;
 
-        &:nth-child(even) { background: rgba(0, 0, 0, 0.15); }
-
-        &--purpose { background: rgba(251, 210, 152, 0.08) !important; }
-
-        @media (max-width: 600px) {
-            grid-template-columns: 1fr 32px;
-
-            .top-up__label { grid-column: 1 / -1; }
+        &:hover {
+            color: #fbd298;
+            border-color: rgba(251, 210, 152, 0.5);
         }
     }
 
-    &__label {
-        color: rgba(248, 248, 248, 0.6);
-        font-size: 14px;
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding-right: 40px;
+
+        @media (max-width: 767px) {
+            gap: 12px;
+        }
     }
 
-    &__value {
-        word-break: break-all;
-        letter-spacing: 0.01em;
+    &__coin {
+        flex-shrink: 0;
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        border: 1px solid rgba(251, 210, 152, 0.35);
+        background: radial-gradient(circle at 50% 60%, rgba(251, 210, 152, 0.2) 0%, rgba(0, 0, 0, 0.5) 70%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 18px rgba(251, 210, 152, 0.15);
 
-        &--accent { color: #fbd298; }
+        img {
+            width: 44px;
+            height: auto;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+        }
+
+        @media (max-width: 767px) {
+            width: 56px;
+            height: 56px;
+
+            img { width: 34px; }
+        }
+    }
+
+    &__head-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    &__name {
+        margin: 0;
+        font-size: clamp(24px, 4vw, 32px);
+        font-weight: 400;
+        line-height: 1.1;
+        letter-spacing: -0.05em;
+        background: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    &__sub {
+        margin: 0;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        color: rgba(248, 248, 248, 0.5);
+        overflow-wrap: anywhere;
+    }
+
+    &__badge {
+        margin-top: 4px;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        color: #AEE961;
+        background: rgba(174, 233, 97, 0.1);
+        border: 1px solid rgba(174, 233, 97, 0.35);
+
+        &--off {
+            color: rgba(248, 248, 248, 0.6);
+            background: rgba(248, 248, 248, 0.05);
+            border-color: rgba(248, 248, 248, 0.2);
+        }
+    }
+
+    &__state {
+        margin: 24px 0 0;
+        font-family: "Candara", sans-serif;
+        color: rgba(248, 248, 248, 0.6);
+
+        &--error { color: #ff8a8a; }
+    }
+
+    &__stats {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 24px;
+
+        @media (max-width: 480px) {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    &__stat {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px 14px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 1px solid rgba(250, 250, 250, 0.06);
+        border-radius: 5px;
+    }
+
+    &__stat-label {
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__stat-value {
+        font-size: 22px;
+        line-height: 1;
+        color: #f8f8f8;
+
+        small {
+            font-size: 14px;
+            color: rgba(248, 248, 248, 0.4);
+        }
+    }
+
+    &__divider {
+        height: 1px;
+        margin: 22px 0 18px;
+        background: linear-gradient(90deg, transparent 0%, rgba(251, 210, 152, 0.35) 50%, transparent 100%);
+    }
+
+    &__body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        padding-right: 6px;
+        margin-right: -6px;
+
+        &::-webkit-scrollbar { width: 4px; }
+        &::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); border-radius: 4px; }
+        &::-webkit-scrollbar-thumb { background: rgba(251, 210, 152, 0.5); border-radius: 4px; }
+    }
+
+    &__pay {
+        display: grid;
+        grid-template-columns: 170px 1fr;
+        gap: 18px;
+        align-items: center;
+
+        @media (max-width: 560px) {
+            grid-template-columns: 1fr;
+            justify-items: center;
+        }
+    }
+
+    &__qr {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        text-align: center;
+
+        a { display: block; line-height: 0; }
+
+        img,
+        .tu__qr-empty {
+            width: 170px;
+            height: 170px;
+            padding: 8px;
+            border-radius: 5px;
+            background: #fff;
+            border: 1px solid rgba(251, 210, 152, 0.4);
+            box-shadow: 0 0 18px rgba(251, 210, 152, 0.12);
+        }
+
+        .tu__qr-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+
+            i { font-size: 40px; }
+        }
+
+        p {
+            margin: 0;
+            font-family: "Candara", sans-serif;
+            font-size: 12px;
+            line-height: 1.35;
+            color: rgba(248, 248, 248, 0.5);
+        }
+    }
+
+    &__purpose {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px;
+        background: rgba(251, 210, 152, 0.06);
+        border-left: 2px solid #fbd298;
+        border-radius: 0 5px 5px 0;
+        min-width: 0;
+        width: 100%;
+    }
+
+    &__purpose-label {
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__purpose-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    // Candara, а не VollkornSC: у капітелі літери коду схожі на малі
+    &__purpose-value {
+        font-family: "Candara", sans-serif;
+        font-size: 19px;
+        line-height: 1.3;
+        letter-spacing: 0.02em;
+        color: #fbd298;
+        overflow-wrap: break-word;
+    }
+
+    &__nowrap {
+        white-space: nowrap;
+    }
+
+    &__purpose-hint {
+        margin: 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        line-height: 1.4;
+        color: rgba(248, 248, 248, 0.65);
+
+        b {
+            font-weight: 700;
+            color: #fbd298;
+            letter-spacing: 0.04em;
+        }
     }
 
     &__copy {
+        flex-shrink: 0;
         width: 32px;
         height: 32px;
-        border: none;
-        background: none;
+        border-radius: 50%;
+        border: 1px solid rgba(251, 210, 152, 0.3);
+        background: rgba(251, 210, 152, 0.08);
+        color: #fbd298;
         cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s ease, border-color 0.2s ease;
 
-        img { width: 18px; height: 18px; }
-        &:hover { opacity: 0.7; }
+        i { font-size: 13px; }
+
+        &:hover {
+            background: rgba(251, 210, 152, 0.18);
+            border-color: rgba(251, 210, 152, 0.6);
+        }
+    }
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    &__section-title {
+        margin: 0 0 2px;
+        font-size: 16px;
+        font-weight: 400;
+        color: #fbd298;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        span {
+            font-family: "Candara", sans-serif;
+            font-size: 12px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(251, 210, 152, 0.12);
+        }
+    }
+
+    &__refresh {
+        margin-left: auto;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 1px solid rgba(250, 250, 250, 0.12);
+        background: rgba(0, 0, 0, 0.4);
+        color: rgba(248, 248, 248, 0.7);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        i { font-size: 12px; }
+        &:hover { color: #fbd298; }
+    }
+
+    &__list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
     }
 
     &__notes {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        margin: 16px 0 20px;
-        line-height: 150%;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
 
-        b {
-            color: #fbd298;
-            font-weight: 400;
-            letter-spacing: 0.04em;
+        p {
+            margin: 0;
+            display: flex;
+            gap: 10px;
+            color: rgba(248, 248, 248, 0.8);
+
+            i {
+                flex-shrink: 0;
+                margin-top: 3px;
+                font-size: 13px;
+                color: #fbd298;
+            }
         }
     }
 
-    &__history-header {
+    &__notes-muted {
+        color: rgba(248, 248, 248, 0.5) !important;
+
+        i { color: rgba(248, 248, 248, 0.5) !important; }
+    }
+
+    &__empty {
+        margin: 0;
+        font-family: "Candara", sans-serif;
+        font-size: 14px;
+        color: rgba(248, 248, 248, 0.5);
+    }
+}
+
+.tu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: rgba(250, 250, 250, 0.04);
+    border-left: 2px solid rgba(251, 210, 152, 0.35);
+    border-radius: 0 5px 5px 0;
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__label {
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__value {
+        font-family: "Candara", sans-serif;
+        font-size: 16px;
+        letter-spacing: 0.02em;
+        color: #f8f8f8;
+        overflow-wrap: anywhere;
+    }
+}
+
+.tu-pay {
+    --accent: #fbd298;
+
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 14px;
+    background: rgba(250, 250, 250, 0.04);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+
+    &--credited { --accent: #AEE961; background: rgba(174, 233, 97, 0.05); }
+    &--pending { --accent: #ffdc50; }
+    &--review { --accent: #ffb74d; }
+    &--rejected { --accent: #ff8a8a; opacity: 0.7; }
+
+    &__icon {
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        color: var(--accent);
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 10px;
+        justify-content: center;
 
-        h3 {
-            margin: 0;
-            font-family: "VollkornSC", sans-serif;
-            font-weight: 400;
-            font-size: 18px;
+        i { font-size: 10px; font-weight: 700; }
+    }
+
+    &--credited &__icon {
+        border: none;
+        background: #AEE961;
+        color: #111;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &__amount {
+        font-size: 16px;
+        color: #f8f8f8;
+    }
+
+    &__meta {
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__gold {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        color: var(--accent);
+        white-space: nowrap;
+        padding: 3px 10px;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+        border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+
+        small {
+            font-size: 11px;
+            opacity: 0.8;
         }
     }
+}
 
-    &__refresh {
-        width: 30px;
-        height: 30px;
-        border: 1px solid rgba(248, 248, 248, 0.15);
-        border-radius: 5px;
-        background: rgba(248, 248, 248, 0.05);
-        color: #fbd298;
-        cursor: pointer;
-    }
+.tu-fade-enter-active,
+.tu-fade-leave-active {
+    transition: opacity 0.2s ease;
 
-    &__muted { color: rgba(248, 248, 248, 0.6); }
-    &__error { color: #ff8a8a; }
+    .tu { transition: transform 0.2s ease; }
+}
+
+.tu-fade-enter-from,
+.tu-fade-leave-to {
+    opacity: 0;
+
+    .tu { transform: translateY(12px) scale(0.98); }
 }
 </style>

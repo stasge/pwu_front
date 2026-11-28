@@ -38,7 +38,8 @@
 
 ## Автодонат (особистий кабінет, `/page/admin-donate`)
 - Типи, реквізити й підписи статусів — `src/models/donate.ts`; бек — pwu_back `/api/user/donate`, `/api/admin/donate/{list,assign,reject}` (пакет `donate`).
-- Профіль: у таблиці ігрових акаунтів кнопка «Поповнити» -> `components/modals/TopUpModal.vue` (реквізити, призначення з кодом VALOR-XXXXXX цього акаунта, остача, історія — `components/donate/DonateHistory.vue`).
+- Профіль: у таблиці ігрових акаунтів кнопка «Поповнити» -> `components/modals/TopUpModal.vue` (оформлення як у `RoleActivityModal`: реквізити, призначення з кодом VALOR-XXXXXX цього акаунта, QR, остача, історія платежів).
+- QR — посилання НБУ формату 002 (`utils/nbuQr.ts`): `https://bank.gov.ua/qr/` + base64url рядків у Windows-1251; з порожнім призначенням дає рівно той самий рядок, що й QR ПриватБанку (`assets/images/privat-qr-code.png`). Картинку малює пакет `qrcode`; типи — власні `src/types/qrcode.d.ts` (`@types/qrcode` тягне `@types/node` і ламає `setTimeout`).
 - SupportProject лишився як був, лише рядок про «Поповнити» в кабінеті.
 - AdminDonate — незіставлені/помилкові платежі: зарахувати за кодом або ID ігрового акаунта, відхилити.
 - Тест-деплой з worktree: потрібні `.env.*.local` (не в git) — інакше збірка ходить на `/user/...` без `/api/`.
