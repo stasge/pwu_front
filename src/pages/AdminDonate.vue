@@ -10,6 +10,7 @@ import {
     type DonateAdminList,
     type DonateAdminPayment,
     type DonateAdminStatus,
+    type DonateClanTotals,
 } from '@/models/donate';
 
 type Filter = 'open' | 'all' | DonateAdminStatus
@@ -62,7 +63,7 @@ const submitAction = async () => {
     if (kind === 'assign') {
         const value = target.value.trim()
         if (!value) return
-        body = /^\d+$/.test(value) ? { id: payment.id, game_id: Number(value) } : { id: payment.id, code: value }
+        body = /^\d+$/.test(value) ? { id: payment.id, role_id: Number(value) } : { id: payment.id, code: value }
     } else {
         body = { id: payment.id, note: note.value.trim() }
     }
@@ -84,7 +85,22 @@ watch(filter, () => {
     else load()
 })
 watch(page, load)
-onMounted(load)
+// Клановий облік: зараховані платежі місяця за кланом персонажа (для кланового кешбеку)
+const now = new Date()
+const clanMonth = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+const clans = ref<DonateClanTotals | null>(null)
+
+const loadClans = async () => {
+    if (!/^\d{4}-\d{2}$/.test(clanMonth.value)) return
+    const resp = await wrapAsyncCall(() => fetchPost('admin/donate/clans', { month: clanMonth.value }))
+    clans.value = resp?.data ?? null
+}
+
+watch(clanMonth, loadClans)
+onMounted(() => {
+    load()
+    loadClans()
+})
 </script>
 <template>
     <div class="admin-donate">
@@ -122,7 +138,7 @@ onMounted(load)
                         <th>Платник</th>
                         <th>Призначення</th>
                         <th>Статус</th>
-                        <th>Акаунт / код</th>
+                        <th>Персонаж / клан</th>
                         <th>Голда</th>
                         <th></th>
                     </tr>
@@ -143,9 +159,10 @@ onMounted(load)
                             <div v-if="p.attempts > 1" class="admin-donate__muted admin-donate__small">спроб: {{ p.attempts }}</div>
                         </td>
                         <td class="admin-donate__nowrap">
-                            <template v-if="p.game_id">#{{ p.game_id }}</template>
-                            <div v-if="p.code" class="admin-donate__muted admin-donate__small">{{ p.code }}</div>
-                            <template v-if="!p.game_id && !p.code">—</template>
+                            <template v-if="p.role_id">{{ p.role_name || 'персонаж' }} <span class="admin-donate__muted">#{{ p.role_id }}</span></template>
+                            <div v-if="p.game_id" class="admin-donate__muted admin-donate__small">акаунт #{{ p.game_id }}<template v-if="p.code"> · {{ p.code }}</template></div>
+                            <div v-if="p.faction_id" class="admin-donate__small admin-donate__clan">клан {{ p.faction_name || '' }} #{{ p.faction_id }}</div>
+                            <template v-if="!p.role_id && !p.code">—</template>
                         </td>
                         <td class="admin-donate__nowrap">
                             {{ formatGold(p.gold) }}
@@ -167,6 +184,51 @@ onMounted(load)
 
         <Pagination v-model:page="page" :total-pages="totalPages" class="mt-5" />
 
+        <section class="admin-donate__clans">
+            <div class="admin-donate__header">
+                <h2 class="admin-donate__subtitle">Клановий облік</h2>
+                <label class="admin-donate__month">
+                    Місяць
+                    <input v-model="clanMonth" type="month">
+                </label>
+            </div>
+            <p class="admin-donate__muted admin-donate__small">
+                Зараховані платежі за місяць (за датою платежу в банку), згруповані за кланом персонажа на момент зарахування.
+            </p>
+            <div class="admin-donate__table-wrap">
+                <table class="admin-donate__table">
+                    <thead>
+                        <tr>
+                            <th>Клан</th>
+                            <th>Платежів</th>
+                            <th>Сума</th>
+                            <th>Голда (з бонусом)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="c in clans?.clans ?? []" :key="c.faction_id">
+                            <td>
+                                <template v-if="c.faction_id">{{ c.faction_name || 'без назви' }} <span class="admin-donate__muted">#{{ c.faction_id }}</span></template>
+                                <span v-else class="admin-donate__muted">Без клану</span>
+                            </td>
+                            <td>{{ c.payments }}</td>
+                            <td class="admin-donate__nowrap">{{ c.amount }} грн</td>
+                            <td class="admin-donate__nowrap">{{ formatGold(c.gold) }}</td>
+                        </tr>
+                        <tr v-if="clans && !clans.clans.length">
+                            <td colspan="4" class="admin-donate__empty">За цей місяць зарахувань немає</td>
+                        </tr>
+                        <tr v-else-if="clans" class="admin-donate__total">
+                            <td>Усього</td>
+                            <td>{{ clans.total_payments }}</td>
+                            <td class="admin-donate__nowrap">{{ clans.total_amount }} грн</td>
+                            <td class="admin-donate__nowrap">{{ formatGold(clans.total_gold) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <Modal v-model:showed="actionShowed">
             <template #header>
                 <h2 class="modal__title">{{ action?.kind === 'assign' ? 'Зарахувати платіж' : 'Відхилити платіж' }}</h2>
@@ -179,10 +241,10 @@ onMounted(load)
                     </p>
                     <p class="admin-donate__muted">{{ action.payment.purpose || 'без призначення' }}</p>
                     <template v-if="action.kind === 'assign'">
-                        <label for="donate-target">Код гравця (VALOR-XXXXXX) або ID ігрового акаунта</label>
-                        <input id="donate-target" v-model="target" type="text" placeholder="VALOR-ABC234 або 1024" autocomplete="off">
+                        <label for="donate-target">Код персонажа (VALOR-XXXXXX) або ID персонажа з кодом</label>
+                        <input id="donate-target" v-model="target" type="text" placeholder="VALOR-ABC234 або 3329" autocomplete="off">
                         <p class="admin-donate__muted admin-donate__small">
-                            Голду буде нараховано за звичайним курсом з бонусом на дату платежу, разом з остачею акаунта.
+                            Голду буде нараховано на акаунт персонажа за звичайним курсом (решта — сріблом) з бонусом на дату платежу; клан персонажа піде в клановий облік.
                         </p>
                     </template>
                     <template v-else>
@@ -309,6 +371,46 @@ onMounted(load)
 
     &__bonus {
         color: #00ffae;
+    }
+
+    &__clan {
+        color: #fbd298;
+    }
+
+    &__clans {
+        margin-top: 50px;
+    }
+
+    &__subtitle {
+        margin: 0;
+        font-size: clamp(22px, 2.4vw, 30px);
+        font-weight: 400;
+        letter-spacing: -0.05em;
+    }
+
+    &__month {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: "Candara", sans-serif;
+        font-size: 15px;
+        color: rgba(248, 248, 248, 0.75);
+
+        input {
+            padding: 6px 10px;
+            border: 1px solid rgba(248, 248, 248, 0.15);
+            border-radius: 5px;
+            background: rgba(0, 0, 0, 0.45);
+            color: #f8f8f8;
+            color-scheme: dark;
+            font-family: "Candara", sans-serif;
+            font-size: 15px;
+        }
+    }
+
+    &__total td {
+        color: #fbd298;
+        font-weight: 700;
     }
 
     &__empty {

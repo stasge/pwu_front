@@ -37,11 +37,11 @@
 - Пошук на ринку — `components/market/MarketSearch.vue` (лупа, червоний хрестик очищення); у «Товарах» пошук зліва, перемикач і «Обране» справа.
 
 ## Автодонат (особистий кабінет, `/page/admin-donate`)
-- Типи, реквізити й підписи статусів — `src/models/donate.ts`; бек — pwu_back `/api/user/donate`, `/api/admin/donate/{list,assign,reject}` (пакет `donate`).
-- Профіль: у таблиці ігрових акаунтів кнопка «Поповнити» -> `components/modals/TopUpModal.vue` (оформлення як у `RoleActivityModal`: реквізити, призначення з кодом VALOR-XXXXXX цього акаунта, QR, остача, історія платежів).
+- Типи, реквізити, підписи статусів, `formatGold` («33 г 33 ср») — `src/models/donate.ts`; бек — pwu_back `/api/user/donate`, `/api/user/donate/code`, `/api/admin/donate/{list,assign,reject,clans}`.
+- Кабінет: кнопка «Підтримати проєкт» поруч із «Ввести промокод» -> `components/modals/TopUpModal.vue` (оформлення як у `RoleActivityModal`): ігровий акаунт -> персонаж (`user/getRoles`; рівня там немає) -> реквізити, призначення з кодом персонажа, QR. «Історія платежів» — окремий вид у тому ж вікні.
 - QR — посилання НБУ формату 002 (`utils/nbuQr.ts`): `https://bank.gov.ua/qr/` + base64url рядків у Windows-1251; з порожнім призначенням дає рівно той самий рядок, що й QR ПриватБанку (`assets/images/privat-qr-code.png`). Картинку малює пакет `qrcode`; типи — власні `src/types/qrcode.d.ts` (`@types/qrcode` тягне `@types/node` і ламає `setTimeout`).
-- SupportProject лишився як був, лише рядок про «Поповнити» в кабінеті.
-- AdminDonate — незіставлені/помилкові платежі: зарахувати за кодом або ID ігрового акаунта, відхилити.
+- SupportProject лишився як був, лише рядок про «Підтримати проєкт» у кабінеті.
+- AdminDonate — незіставлені/помилкові платежі (зарахувати за кодом або ID персонажа з кодом, відхилити) і «Клановий облік» за місяць.
 - Тест-деплой з worktree: потрібні `.env.*.local` (не в git) — інакше збірка ходить на `/user/...` без `/api/`.
 
 ## Інше

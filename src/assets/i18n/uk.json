@@ -33,5 +33,11 @@
     "code or game_id is required": "Вкажіть код або ID ігрового акаунта",
     "Payment cannot be assigned (wrong status, amount or currency)": "Цей платіж не можна зарахувати (статус, сума або валюта)",
     "Payment cannot be rejected (wrong status)": "Цей платіж не можна відхилити (статус)",
-    "id is required": "Не вказано ID"
+    "id is required": "Не вказано ID",
+    "code or role_id is required": "Вкажіть код або ID персонажа",
+    "Character's game account is not linked to any site user": "Акаунт цього персонажа не прив’язаний до жодного користувача сайта",
+    "Character not found": "Персонажа не знайдено",
+    "Game account not found": "Ігровий акаунт не знайдено",
+    "month must be yyyy-MM": "Неправильний місяць",
+    "Character has no code yet": "У цього персонажа ще немає коду: вкажіть код VALOR-XXXXXX"
 }

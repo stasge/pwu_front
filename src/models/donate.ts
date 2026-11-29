@@ -1,11 +1,4 @@
-// Автоматичні донати (pwu_back /api/user/donate, /api/admin/donate/*)
-
-export interface DonateAccount {
-    game_id: number
-    login: string
-    code: string // VALOR-XXXXXX
-    remainder: string // грн, що перейдуть до наступного платежу
-}
+// Автоматичні донати (pwu_back /api/user/donate, /api/user/donate/code, /api/admin/donate/*)
 
 export type DonatePublicStatus = 'credited' | 'pending' | 'review' | 'rejected'
 
@@ -14,17 +7,25 @@ export interface DonatePayment {
     time: string | null // час платежу в банку, yyyy-MM-dd HH:mm:ss
     amount: string // грн
     game_id: number | null
-    login: string | null
+    role_id: number | null
+    role_name: string | null
     status: DonatePublicStatus
-    gold: string | null // нараховано голди з бонусом
+    gold: string | null // нараховано голди з бонусом; дробова частина — срібло магазину
     bonus_percent: number | null
+    faction_name: string | null
 }
 
 export interface DonateInfo {
     enabled: boolean
     uah_per_gold: string
-    accounts: DonateAccount[]
     payments: DonatePayment[]
+}
+
+export interface DonateRoleCode {
+    game_id: number
+    role_id: number
+    role_name: string
+    code: string // VALOR-XXXXXX
 }
 
 export const DONATE_STATUS_LABELS: Record<DonatePublicStatus, string> = {
@@ -46,9 +47,13 @@ export interface DonateAdminPayment {
     payer_acc: string | null
     status: DonateAdminStatus
     game_id: number | null
+    role_id: number | null
+    role_name: string | null
     code: string | null
     gold: string | null
     bonus_percent: number | null
+    faction_id: number | null
+    faction_name: string | null
     note: string | null
     attempts: number
     bank_key: string
@@ -62,6 +67,22 @@ export interface DonateAdminList {
     page: number
     page_size: number
     payments: DonateAdminPayment[]
+}
+
+export interface DonateClanTotal {
+    faction_id: number // 0 — персонажі без клану
+    faction_name: string | null
+    payments: number
+    amount: string // грн
+    gold: string // з бонусом
+}
+
+export interface DonateClanTotals {
+    month: string // yyyy-MM
+    clans: DonateClanTotal[]
+    total_payments: number
+    total_amount: string
+    total_gold: string
 }
 
 export const DONATE_ADMIN_STATUS_LABELS: Record<DonateAdminStatus, string> = {
@@ -82,8 +103,12 @@ export const DONATE_REQUISITES: { label: string, value: string }[] = [
     { label: 'Банк', value: 'АТ КБ "ПРИВАТБАНК"' },
 ]
 
+// "33.33" -> "33 г 33 ср": 1 голда = 100 срібла магазину
 export const formatGold = (value: string | null) => {
     if (value == null) return '—'
-    const n = Number(value)
-    return Number.isInteger(n) ? String(n) : n.toFixed(2)
+    const cents = Math.round(Number(value) * 100)
+    const gold = Math.floor(cents / 100)
+    const silver = cents % 100
+    if (!silver) return `${gold} г`
+    return gold ? `${gold} г ${silver} ср` : `${silver} ср`
 }

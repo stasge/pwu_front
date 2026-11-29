@@ -162,6 +162,10 @@ watch(
                     <span>Голосування</span>
                     <span v-if="pollsStore.unreadCount > 0" class="profile__polls-badge">{{ pollsStore.unreadCount }}</span>
                 </router-link>
+                <button class="profile__promo-btn fantasy-btn small" @click="topUpModalRef?.showDia()">
+                    <img width="20" src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
+                    <span>Підтримати проєкт</span>
+                </button>
                 <button class="profile__promo-btn fantasy-btn small" @click="promoCodeRef.showDia()">
                     <img width="20" src="@/assets/images/Jewel.svg" alt="Jewel">
                     <span>Ввести промокод</span>
@@ -359,14 +363,6 @@ watch(
                             <p data-label="Дата створення:">{{ formatKyivDate(user.created_at) }}</p>
                             <p data-label="Час до видалення:">{{ user.deletion_date ? calculateTimeLeft(user.deletion_date) : '-' }}</p>
                             <div class="game-acc__actions flex gap-2">
-                                <button
-                                    v-if="!user.is_deleted && user.id_game > 0"
-                                    class="game-acc__top-up-btn"
-                                    @click="topUpModalRef?.showDia(user.id_game, user.username)"
-                                >
-                                    <img width="20" height="20" src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
-                                    <span>Поповнити</span>
-                                </button>
                                 <button class="game-acc__change-password-btn" @click="changeGameAccPassRef.showDia(user.id)">
                                     <img width="20" height="20" src="@/assets/images/feather.svg" alt="Edit">
                                     <span>Змінити пароль</span>
@@ -1044,10 +1040,6 @@ watch(
             width: 100%;
             justify-content: space-between;
         }
-    }
-
-    &__top-up-btn {
-        @extend .game-acc__change-password-btn;
     }
 
     &__change-password-btn {

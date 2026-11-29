@@ -104,7 +104,7 @@ const copyToClipboard = (text: string) => {
             <div class="support-project__payment-instructions">
                 <h4 class="support-project__payment-instructions-title">УВАГА!</h4>
                 <p class="support-project__payment-instructions-text">
-                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Поповнити» біля потрібного ігрового акаунта й скопіюйте призначення платежу з особистим кодом — голда надійде сама.
+                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Підтримати проєкт», оберіть ігровий акаунт і персонажа та оплатіть за QR-кодом або з призначенням з особистим кодом — голда надійде сама.
                     <router-link v-if="userStore.isLoggedIn" :to="{ name: 'profile' }" class="support-project__payment-discord-link">Перейти в кабінет</router-link>
                 </p>
                 <p class="support-project__payment-instructions-text">

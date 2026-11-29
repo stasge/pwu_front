@@ -2,35 +2,65 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
+import { useUserStore } from '@/stores/userStore';
 import { fetchPost } from '@/utils/fetchApi';
 import { nbuQrLink } from '@/utils/nbuQr';
+import { formatKyivDate } from '@/utils/dateUtils';
+import type { GameUser } from '@/models/user';
 import {
     DONATE_PURPOSE_PREFIX,
     DONATE_REQUISITES,
     DONATE_STATUS_LABELS,
     formatGold,
     type DonateInfo,
+    type DonateRoleCode,
 } from '@/models/donate';
 import goldIcon from '@/assets/images/clan-bonus/3-gold.svg';
 
-// Поповнення одного ігрового акаунта (кнопка «Поповнити» в профілі):
-// реквізити, призначення з кодом VALOR-XXXXXX цього акаунта, QR-код для застосунку банку та історія платежів.
-// Оформлення — як у вікна щоденної активності (RoleActivityModal).
+// «Підтримати проєкт» у кабінеті: гравець обирає ігровий акаунт і персонажа (як у промокоді),
+// отримує реквізити з особистим кодом VALOR-XXXXXX цього персонажа та QR-код для застосунку банку.
+// Голда йде на акаунт персонажа, а клан персонажа на момент платежу враховується для кланового кешбеку.
+// Історія платежів — окремим видом. Оформлення — як у вікна щоденної активності (RoleActivityModal).
+interface GameRole {
+    id: number
+    name: string
+}
+
+type View = 'accounts' | 'roles' | 'pay' | 'history'
+
 const toast = useToast()
+const userStore = useUserStore()
+
 const showed = ref(false)
+const view = ref<View>('accounts')
+const prevView = ref<View>('accounts')
 const loading = ref(false)
-const error = ref(false)
+const error = ref('')
+
+const account = ref<GameUser | null>(null)
+const roles = ref<GameRole[]>([])
+const roleCode = ref<DonateRoleCode | null>(null)
 const info = ref<DonateInfo | null>(null)
-const gameId = ref<number | null>(null)
-const login = ref('')
 const qrImage = ref('')
 const qrLink = ref('')
 
-const account = computed(() => info.value?.accounts.find(a => a.game_id === gameId.value) ?? null)
-const purpose = computed(() => account.value ? `${DONATE_PURPOSE_PREFIX} ${account.value.code}` : '')
-const payments = computed(() => info.value?.payments.filter(p => p.game_id === gameId.value) ?? [])
-const remainder = computed(() => Number(account.value?.remainder ?? 0))
+const accounts = computed(() => (userStore.user?.game_user ?? []).filter(a => !a.is_deleted && a.id_game > 0))
+const purpose = computed(() => roleCode.value ? `${DONATE_PURPOSE_PREFIX} ${roleCode.value.code}` : '')
 const uahPerGold = computed(() => (info.value?.uah_per_gold ?? '3').replace(/\.00$/, ''))
+
+const title = computed(() => ({
+    accounts: 'Підтримати проєкт',
+    roles: 'Оберіть персонажа',
+    pay: 'Підтримати проєкт',
+    history: 'Історія платежів',
+})[view.value])
+
+const subtitle = computed(() => {
+    if (view.value === 'accounts') return 'Оберіть ігровий акаунт, на який надійде голда'
+    if (view.value === 'roles') return `Ігровий акаунт · ${account.value?.username ?? ''}`
+    if (view.value === 'pay') return `${roleCode.value?.role_name ?? ''} · ${account.value?.username ?? ''}`
+    return 'Платежі на всі ваші ігрові акаунти'
+})
 
 const requisite = (label: string) => DONATE_REQUISITES.find(r => r.label === label)?.value ?? ''
 
@@ -52,24 +82,71 @@ watch(purpose, async value => {
     }
 })
 
-const load = async () => {
-    loading.value = true
-    error.value = false
+const loadInfo = async () => {
     try {
         const resp = await fetchPost('user/donate', {})
         info.value = resp?.data ?? null
     } catch {
-        error.value = true
+        // курс і стан автозарахування не критичні: лишаються значення за замовчуванням
+    }
+}
+
+const chooseAccount = async (acc: GameUser) => {
+    account.value = acc
+    roles.value = []
+    error.value = ''
+    view.value = 'roles'
+    loading.value = true
+    try {
+        const resp = await fetchPost('user/getRoles', { game_id: acc.id_game })
+        roles.value = (resp?.data ?? []).map((r: GameRole) => ({ id: r.id, name: r.name }))
+    } catch {
+        error.value = 'Не вдалося завантажити персонажів. Спробуйте трохи згодом.'
     } finally {
         loading.value = false
     }
 }
 
-const showDia = (id: number, username: string) => {
-    gameId.value = id
-    login.value = username
+const chooseRole = async (role: GameRole) => {
+    if (!account.value) return
+    error.value = ''
+    loading.value = true
+    try {
+        const resp = await fetchPost('user/donate/code', { game_id: account.value.id_game, role_id: role.id })
+        roleCode.value = resp?.data ?? null
+        if (roleCode.value) view.value = 'pay'
+    } catch {
+        error.value = 'Не вдалося отримати код для цього персонажа. Спробуйте трохи згодом.'
+    } finally {
+        loading.value = false
+    }
+}
+
+const openHistory = async () => {
+    if (view.value !== 'history') prevView.value = view.value
+    view.value = 'history'
+    loading.value = true
+    error.value = ''
+    await loadInfo()
+    if (!info.value) error.value = 'Не вдалося завантажити історію. Спробуйте трохи згодом.'
+    loading.value = false
+}
+
+const back = () => {
+    error.value = ''
+    if (view.value === 'history') view.value = prevView.value
+    else if (view.value === 'pay') view.value = 'roles'
+    else if (view.value === 'roles') view.value = 'accounts'
+}
+
+const showDia = () => {
+    view.value = 'accounts'
+    account.value = null
+    roles.value = []
+    roleCode.value = null
+    error.value = ''
     showed.value = true
-    load()
+    loadInfo()
 }
 
 const close = () => { showed.value = false }
@@ -104,7 +181,7 @@ defineExpose({ showDia })
     <Teleport to="body">
         <Transition name="tu-fade">
             <div v-if="showed" class="tu-mask" @click.self="close">
-                <div class="tu" role="dialog" aria-modal="true" :aria-label="`Поповнення ${login}`">
+                <div class="tu" role="dialog" aria-modal="true" aria-label="Підтримати проєкт">
                     <div class="tu__corner tu__corner--top-left"></div>
                     <div class="tu__corner tu__corner--top-right"></div>
                     <div class="tu__corner tu__corner--bottom-left"></div>
@@ -117,33 +194,67 @@ defineExpose({ showDia })
                     <div class="tu__head">
                         <span class="tu__coin"><img :src="goldIcon" alt=""></span>
                         <div class="tu__head-info">
-                            <h2 class="tu__name">Поповнення</h2>
-                            <p class="tu__sub">Ігровий акаунт · {{ login }}</p>
-                            <span v-if="info" class="tu__badge" :class="{ 'tu__badge--off': !info.enabled }">
-                                {{ info.enabled ? 'Автоматичне зарахування' : 'Автозарахування вимкнене' }}
-                            </span>
+                            <h2 class="tu__name">{{ title }}</h2>
+                            <p class="tu__sub">{{ subtitle }}</p>
+                            <div class="tu__head-actions">
+                                <button v-if="view !== 'accounts'" type="button" class="tu__chip" @click="back">
+                                    <i class="pi pi-arrow-left"></i> Назад
+                                </button>
+                                <button v-if="view !== 'history'" type="button" class="tu__chip" @click="openHistory">
+                                    <i class="pi pi-history"></i> Історія платежів
+                                </button>
+                                <span v-if="info && view !== 'history'" class="tu__badge" :class="{ 'tu__badge--off': !info.enabled }">
+                                    {{ info.enabled ? 'Автоматичне зарахування' : 'Автозарахування вимкнене' }}
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <p v-if="loading && !info" class="tu__state">Завантаження…</p>
-                    <p v-else-if="error" class="tu__state tu__state--error">Не вдалося завантажити дані. Спробуйте трохи згодом.</p>
-                    <p v-else-if="info && !account" class="tu__state tu__state--error">Для цього акаунта поповнення недоступне.</p>
+                    <div class="tu__divider"></div>
 
-                    <template v-else-if="account">
-                        <div class="tu__stats">
-                            <div class="tu__stat">
-                                <span class="tu__stat-label">Курс</span>
-                                <span class="tu__stat-value">{{ uahPerGold }} грн <small>= 1 голда</small></span>
-                            </div>
-                            <div class="tu__stat">
-                                <span class="tu__stat-label">Залишок до наступного платежу</span>
-                                <span class="tu__stat-value">{{ account.remainder }} <small>грн</small></span>
-                            </div>
-                        </div>
+                    <div class="tu__body">
+                        <p v-if="error" class="tu__state tu__state--error">{{ error }}</p>
 
-                        <div class="tu__divider"></div>
+                        <!-- 1. Ігровий акаунт -->
+                        <template v-if="view === 'accounts'">
+                            <p v-if="!accounts.length" class="tu__empty">Спочатку створіть ігровий акаунт у кабінеті.</p>
+                            <ul v-else class="tu__list">
+                                <li v-for="acc in accounts" :key="acc.id">
+                                    <button type="button" class="tu-item tu-item--pick" @click="chooseAccount(acc)">
+                                        <div class="tu-item__body">
+                                            <span class="tu-item__value tu-item__value--title">{{ acc.username }}</span>
+                                            <span class="tu-item__label">Створено {{ formatKyivDate(acc.created_at) }}</span>
+                                        </div>
+                                        <i class="pi pi-angle-right tu-item__arrow"></i>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p class="tu__hint">
+                                Курс: {{ uahPerGold }} грн = 1 голда (1 грн = 33 срібла), у бонусні періоди — з бонусом.
+                            </p>
+                        </template>
 
-                        <div class="tu__body">
+                        <!-- 2. Персонаж -->
+                        <template v-else-if="view === 'roles'">
+                            <p v-if="loading" class="tu__state">Завантаження персонажів…</p>
+                            <p v-else-if="!roles.length && !error" class="tu__empty">На цьому акаунті ще немає персонажів. Створіть персонажа в грі.</p>
+                            <ul v-else class="tu__list">
+                                <li v-for="role in roles" :key="role.id">
+                                    <button type="button" class="tu-item tu-item--pick" :disabled="loading" @click="chooseRole(role)">
+                                        <div class="tu-item__body">
+                                            <span class="tu-item__value tu-item__value--title">{{ role.name }}</span>
+                                        </div>
+                                        <i class="pi pi-angle-right tu-item__arrow"></i>
+                                    </button>
+                                </li>
+                            </ul>
+                            <p class="tu__hint">
+                                Голда надійде на ігровий акаунт, а платіж зарахується в клановий кешбек клану цього персонажа.
+                            </p>
+                        </template>
+
+                        <!-- 3. Оплата -->
+                        <template v-else-if="view === 'pay' && roleCode">
                             <section class="tu__pay">
                                 <div class="tu__qr">
                                     <a v-if="qrImage" :href="qrLink" target="_blank" rel="noopener noreferrer" title="Відкрити в застосунку банку">
@@ -156,13 +267,13 @@ defineExpose({ showDia })
                                 <div class="tu__purpose">
                                     <span class="tu__purpose-label">Призначення платежу</span>
                                     <div class="tu__purpose-row">
-                                        <span class="tu__purpose-value">{{ DONATE_PURPOSE_PREFIX }} <span class="tu__nowrap">{{ account.code }}</span></span>
+                                        <span class="tu__purpose-value">{{ DONATE_PURPOSE_PREFIX }} <span class="tu__nowrap">{{ roleCode.code }}</span></span>
                                         <button type="button" class="tu__copy" title="Скопіювати" @click="copy(purpose)">
                                             <i class="pi pi-copy"></i>
                                         </button>
                                     </div>
                                     <p class="tu__purpose-hint">
-                                        Код <b>{{ account.code }}</b> обов’язково має бути в призначенні: за ним голда надійде саме на {{ account.login }}.
+                                        Код <b>{{ roleCode.code }}</b> обов’язково має бути в призначенні: це персонаж {{ roleCode.role_name }} на акаунті {{ account?.username }}.
                                     </p>
                                 </div>
                             </section>
@@ -183,55 +294,53 @@ defineExpose({ showDia })
                             </section>
 
                             <section class="tu__notes">
+                                <p>
+                                    <i class="pi pi-wallet"></i>
+                                    {{ uahPerGold }} грн = 1 голда, решта суми — сріблом (1 грн = 33 срібла). У бонусні періоди — з бонусом.
+                                </p>
                                 <p v-if="info?.enabled">
                                     <i class="pi pi-bolt"></i>
-                                    Голда зараховується автоматично, щойно платіж надійде на рахунок (зазвичай за кілька хвилин). У бонусні періоди — з бонусом.
+                                    Голда зараховується автоматично, щойно платіж надійде на рахунок (зазвичай за кілька хвилин).
                                 </p>
                                 <p v-else>
                                     <i class="pi pi-clock"></i>
                                     Автоматичне зарахування зараз вимкнене: платіж з кодом буде зараховано, щойно його ввімкнуть.
-                                </p>
-                                <p v-if="remainder > 0">
-                                    <i class="pi pi-plus-circle"></i>
-                                    Залишок {{ account.remainder }} грн з попередніх платежів додасться до наступного.
                                 </p>
                                 <p class="tu__notes-muted">
                                     <i class="pi pi-question-circle"></i>
                                     Голда не надійшла протягом доби? Напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
                                 </p>
                             </section>
+                        </template>
 
-                            <section class="tu__section">
-                                <h3 class="tu__section-title">
-                                    Платежі <span>{{ payments.length }}</span>
-                                    <button type="button" class="tu__refresh" title="Оновити" :disabled="loading" @click="load">
-                                        <i class="pi pi-refresh" :class="{ 'pi-spin': loading }"></i>
-                                    </button>
-                                </h3>
-                                <p v-if="!payments.length" class="tu__empty">Платежів на цей акаунт ще не було.</p>
-                                <ul v-else class="tu__list">
-                                    <li v-for="p in payments" :key="p.id" class="tu-pay" :class="`tu-pay--${p.status}`">
-                                        <span class="tu-pay__icon">
-                                            <i class="pi" :class="{
-                                                'pi-check': p.status === 'credited',
-                                                'pi-clock': p.status === 'pending',
-                                                'pi-eye': p.status === 'review',
-                                                'pi-times': p.status === 'rejected',
-                                            }"></i>
+                        <!-- Історія -->
+                        <template v-else-if="view === 'history'">
+                            <p v-if="loading && !info" class="tu__state">Завантаження…</p>
+                            <p v-else-if="info && !info.payments.length" class="tu__empty">Платежів ще не було.</p>
+                            <ul v-else-if="info" class="tu__list">
+                                <li v-for="p in info.payments" :key="p.id" class="tu-pay" :class="`tu-pay--${p.status}`">
+                                    <span class="tu-pay__icon">
+                                        <i class="pi" :class="{
+                                            'pi-check': p.status === 'credited',
+                                            'pi-clock': p.status === 'pending',
+                                            'pi-eye': p.status === 'review',
+                                            'pi-times': p.status === 'rejected',
+                                        }"></i>
+                                    </span>
+                                    <div class="tu-pay__body">
+                                        <span class="tu-pay__amount">{{ p.amount }} грн<template v-if="p.role_name"> · {{ p.role_name }}</template></span>
+                                        <span class="tu-pay__meta">
+                                            {{ formatTime(p.time) }} · {{ DONATE_STATUS_LABELS[p.status] ?? p.status }}<template v-if="p.faction_name"> · клан {{ p.faction_name }}</template>
                                         </span>
-                                        <div class="tu-pay__body">
-                                            <span class="tu-pay__amount">{{ p.amount }} грн</span>
-                                            <span class="tu-pay__meta">{{ formatTime(p.time) }} · {{ DONATE_STATUS_LABELS[p.status] ?? p.status }}</span>
-                                        </div>
-                                        <span v-if="p.gold" class="tu-pay__gold">
-                                            +{{ formatGold(p.gold) }}
-                                            <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
-                                        </span>
-                                    </li>
-                                </ul>
-                            </section>
-                        </div>
-                    </template>
+                                    </div>
+                                    <span v-if="p.gold" class="tu-pay__gold">
+                                        +{{ formatGold(p.gold) }}
+                                        <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
+                                    </span>
+                                </li>
+                            </ul>
+                        </template>
+                    </div>
                 </div>
             </div>
         </Transition>
@@ -372,7 +481,6 @@ defineExpose({ showDia })
     }
 
     &__badge {
-        margin-top: 4px;
         padding: 3px 10px;
         border-radius: 12px;
         font-family: "Candara", sans-serif;
@@ -388,8 +496,46 @@ defineExpose({ showDia })
         }
     }
 
+    &__head-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+    }
+
+    &__chip {
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-family: "Candara", sans-serif;
+        font-size: 12px;
+        color: #fbd298;
+        background: rgba(251, 210, 152, 0.08);
+        border: 1px solid rgba(251, 210, 152, 0.3);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition: background 0.2s ease, border-color 0.2s ease;
+
+        i { font-size: 11px; }
+
+        &:hover {
+            background: rgba(251, 210, 152, 0.18);
+            border-color: rgba(251, 210, 152, 0.6);
+        }
+    }
+
+    &__hint {
+        margin: 4px 0 0;
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        line-height: 1.45;
+        color: rgba(248, 248, 248, 0.5);
+    }
+
     &__state {
-        margin: 24px 0 0;
+        margin: 0;
         font-family: "Candara", sans-serif;
         color: rgba(248, 248, 248, 0.6);
 
@@ -693,6 +839,36 @@ defineExpose({ showDia })
         font-family: "Candara", sans-serif;
         font-size: 12px;
         color: rgba(248, 248, 248, 0.5);
+    }
+
+    &--pick {
+        width: 100%;
+        font: inherit;
+        border-top: none;
+        border-right: none;
+        border-bottom: none;
+        text-align: left;
+        color: inherit;
+        cursor: pointer;
+        transition: background 0.2s ease, border-color 0.2s ease;
+
+        &:hover:not(:disabled) {
+            background: rgba(251, 210, 152, 0.08);
+            border-left-color: #fbd298;
+        }
+
+        &:disabled { cursor: wait; opacity: 0.6; }
+    }
+
+    &__arrow {
+        flex-shrink: 0;
+        color: rgba(251, 210, 152, 0.7);
+    }
+
+    &__value--title {
+        font-family: "VollkornSC", sans-serif !important;
+        font-size: 17px !important;
+        letter-spacing: -0.02em !important;
     }
 
     &__value {
