@@ -197,7 +197,7 @@ defineExpose({ showDia })
                             <h2 class="tu__name">{{ title }}</h2>
                             <p class="tu__sub">{{ subtitle }}</p>
                             <div class="tu__head-actions">
-                                <button v-if="view !== 'accounts'" type="button" class="tu__chip" @click="back">
+                                <button v-if="view !== 'accounts'" type="button" class="tu__chip tu__chip--back" @click="back">
                                     <i class="pi pi-arrow-left"></i> Назад
                                 </button>
                                 <button v-if="view !== 'history'" type="button" class="tu__chip" @click="openHistory">
@@ -236,6 +236,12 @@ defineExpose({ showDia })
 
                         <!-- 2. Персонаж -->
                         <template v-else-if="view === 'roles'">
+                            <div class="tu__callout">
+                                <i class="pi pi-users"></i>
+                                <p>
+                                    Голда надійде на ігровий акаунт, а платіж зарахується в <b>клановий кешбек</b> клану обраного персонажа.
+                                </p>
+                            </div>
                             <p v-if="loading" class="tu__state">Завантаження персонажів…</p>
                             <p v-else-if="!roles.length && !error" class="tu__empty">На цьому акаунті ще немає персонажів. Створіть персонажа в грі.</p>
                             <ul v-else class="tu__list">
@@ -248,9 +254,6 @@ defineExpose({ showDia })
                                     </button>
                                 </li>
                             </ul>
-                            <p class="tu__hint">
-                                Голда надійде на ігровий акаунт, а платіж зарахується в клановий кешбек клану цього персонажа.
-                            </p>
                         </template>
 
                         <!-- 3. Оплата -->
@@ -308,7 +311,7 @@ defineExpose({ showDia })
                                 </p>
                                 <p class="tu__notes-muted">
                                     <i class="pi pi-question-circle"></i>
-                                    Голда не надійшла протягом доби? Напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
+                                    Голда не надійшла протягом кількох годин? Напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
                                 </p>
                             </section>
                         </template>
@@ -523,6 +526,51 @@ defineExpose({ showDia })
         &:hover {
             background: rgba(251, 210, 152, 0.18);
             border-color: rgba(251, 210, 152, 0.6);
+        }
+
+        // «Назад» — нейтральна, щоб не зливалася з золотою «Історією платежів»
+        &--back {
+            color: rgba(248, 248, 248, 0.8);
+            background: rgba(248, 248, 248, 0.06);
+            border-color: rgba(248, 248, 248, 0.22);
+
+            &:hover {
+                color: #f8f8f8;
+                background: rgba(248, 248, 248, 0.14);
+                border-color: rgba(248, 248, 248, 0.45);
+            }
+        }
+    }
+
+    &__callout {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 4px;
+        padding: 12px 14px;
+        border: 1px solid rgba(251, 210, 152, 0.35);
+        border-left: 3px solid #fbd298;
+        border-radius: 0 5px 5px 0;
+        background: linear-gradient(90deg, rgba(251, 210, 152, 0.14) 0%, rgba(251, 210, 152, 0.04) 100%);
+
+        i {
+            flex-shrink: 0;
+            margin-top: 2px;
+            font-size: 16px;
+            color: #fbd298;
+        }
+
+        p {
+            margin: 0;
+            font-family: "Candara", sans-serif;
+            font-size: 15px;
+            line-height: 1.45;
+            color: #f8f8f8;
+        }
+
+        b {
+            color: #fbd298;
+            font-weight: 700;
         }
     }
 
