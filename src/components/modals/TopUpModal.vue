@@ -230,7 +230,7 @@ defineExpose({ showDia })
                                 </li>
                             </ul>
                             <p class="tu__hint">
-                                Курс: {{ uahPerGold }} грн = 1 голда (1 грн = 33 срібла), у бонусні періоди — з бонусом.
+                                Курс: {{ uahPerGold }} грн = 1 голда.
                             </p>
                         </template>
 
