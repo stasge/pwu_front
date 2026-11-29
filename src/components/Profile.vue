@@ -744,8 +744,9 @@ watch(
         }
     }
 
+    // 21px: назва з двох слів («Підтримка проєкту») вміщується в один рядок вузького блока
     &__block-title {
-        font-size: 24px;
+        font-size: 21px;
         margin: 0;
         color: #fff;
         font-weight: 400;
