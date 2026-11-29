@@ -11,7 +11,7 @@ import {
     DONATE_PURPOSE_PREFIX,
     DONATE_REQUISITES,
     DONATE_STATUS_LABELS,
-    formatGold,
+    formatGoldWord,
     type DonateInfo,
     type DonateRoleCode,
 } from '@/models/donate';
@@ -337,10 +337,7 @@ defineExpose({ showDia })
                                         </span>
                                     </div>
                                     <span v-if="p.gold" class="tu-pay__gold">
-                                        <span class="tu-pay__gold-value">
-                                            {{ formatGold(p.gold) }}
-                                            <img src="@/assets/images/gold-coin.png" alt="голда">
-                                        </span>
+                                        <span>{{ formatGoldWord(p.gold) }}</span>
                                         <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
                                     </span>
                                 </li>
@@ -985,18 +982,6 @@ defineExpose({ showDia })
         font-family: "VollkornSC", sans-serif;
         font-size: 13px;
         color: rgba(248, 248, 248, 0.5);
-    }
-
-    &__gold-value {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-
-        img {
-            width: 16px;
-            height: 16px;
-            object-fit: contain;
-        }
     }
 
     &__gold {

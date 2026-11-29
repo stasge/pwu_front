@@ -1,4 +1,5 @@
 // Автоматичні донати (pwu_back /api/user/donate, /api/user/donate/code, /api/admin/donate/*)
+import { ukPlural } from '@/utils/dateUtils'
 
 export type DonatePublicStatus = 'credited' | 'pending' | 'review' | 'rejected'
 
@@ -110,4 +111,12 @@ export const formatGold = (value: string | null) => {
     const gold = Math.floor(cents / 100)
     const silver = cents % 100
     return silver ? `${gold},${String(silver).padStart(2, '0')}` : String(gold)
+}
+
+// "3.33" -> "3,33 голди", "1.00" -> "1 голда", "5.00" -> "5 голд" (дробові числа — завжди «голди»)
+export const formatGoldWord = (value: string | null) => {
+    if (value == null) return '—'
+    const cents = Math.round(Number(value) * 100)
+    const word = cents % 100 ? 'голди' : ukPlural(cents / 100, 'голда', 'голди', 'голд')
+    return `${formatGold(value)} ${word}`
 }
