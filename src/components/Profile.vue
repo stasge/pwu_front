@@ -162,10 +162,6 @@ watch(
                     <span>Голосування</span>
                     <span v-if="pollsStore.unreadCount > 0" class="profile__polls-badge">{{ pollsStore.unreadCount }}</span>
                 </router-link>
-                <button class="profile__promo-btn fantasy-btn small" @click="topUpModalRef?.showDia()">
-                    <img width="20" src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
-                    <span>Підтримати проєкт</span>
-                </button>
                 <button class="profile__promo-btn fantasy-btn small" @click="promoCodeRef.showDia()">
                     <img width="20" src="@/assets/images/Jewel.svg" alt="Jewel">
                     <span>Ввести промокод</span>
@@ -283,14 +279,14 @@ watch(
                     </button>
                 </div>
                 
-                <!-- Блок ПОПОВНЕННЯ -->
+                <!-- Блок ПІДТРИМКА ПРОЄКТУ -->
                 <div class="profile__top-up">
                     <div class="profile__block-corner profile__block-corner--top-left"></div>
                     <div class="profile__block-corner profile__block-corner--top-right"></div>
                     <div class="profile__block-corner profile__block-corner--bottom-left"></div>
                     <div class="profile__block-corner profile__block-corner--bottom-right"></div>
 
-                    <h2 class="profile__block-title text-center">Поповнення</h2>
+                    <h2 class="profile__block-title text-center">Підтримка проєкту</h2>
 
                     <div class="profile__top-up-total" :class="{ 'profile__top-up-total--loading': goldLoading }">
                         <img src="@/assets/images/clan-bonus/3-gold.svg" alt="Gold">
@@ -298,13 +294,18 @@ watch(
                     </div>
                     <p v-if="goldError" class="profile__top-up-text profile__top-up-text--error">{{ goldError }}</p>
                     <p v-else class="profile__top-up-text">
-                        Загальна кількість голди, поповненої на всі ваші ігрові акаунти за весь час.
+                        Скільки голди ви отримали за підтримку проєкту на всі ігрові акаунти за весь час.
                     </p>
 
-                    <router-link :to="{ name: 'top-up' }" class="profile__top-up-btn fantasy-btn small thin">
-                        <img src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
-                        <span>Статистика поповнень</span>
-                    </router-link>
+                    <div class="profile__top-up-actions">
+                        <button type="button" class="profile__top-up-btn fantasy-btn small thin" @click="topUpModalRef?.showDia()">
+                            <img src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
+                            <span>Підтримати проєкт</span>
+                        </button>
+                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-btn fantasy-btn small thin">
+                            <span>Статистика</span>
+                        </router-link>
+                    </div>
                 </div>
 
                 <!-- Блок РЕФЕРАЛЬНА ПРОГРАМА -->
@@ -651,8 +652,15 @@ watch(
         &--error { color: #ff6b6b; }
     }
 
-    &__top-up-btn {
+    &__top-up-actions {
         margin-top: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    &__top-up-btn {
         padding-left: 20px !important;
         padding-right: 20px !important;
         font-size: 14px !important;
