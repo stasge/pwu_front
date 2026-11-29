@@ -309,11 +309,15 @@ defineExpose({ showDia })
                                     <i class="pi pi-clock"></i>
                                     Автоматичне зарахування зараз вимкнене: платіж з кодом буде зараховано, щойно його ввімкнуть.
                                 </p>
-                                <p class="tu__notes-muted">
-                                    <i class="pi pi-question-circle"></i>
-                                    Голда не надійшла протягом кількох годин? Напишіть у підтримку на сайті або в discord — Oleksandr (volvan_007), додавши квитанцію.
-                                </p>
                             </section>
+
+                            <div class="tu__support">
+                                <i class="pi pi-question-circle"></i>
+                                <div>
+                                    <p class="tu__support-title">Голда не надійшла протягом кількох годин?</p>
+                                    <p>Напишіть у підтримку на сайті або в discord — <b>Oleksandr (volvan_007)</b>, додавши квитанцію про оплату.</p>
+                                </div>
+                            </div>
                         </template>
 
                         <!-- Історія -->
@@ -365,6 +369,8 @@ defineExpose({ showDia })
 .tu {
     position: relative;
     width: min(600px, 100%);
+    // у Candara цифри за замовчуванням «старого стилю» (різної висоти): вмикаємо рівні на все вікно
+    font-variant-numeric: lining-nums;
     max-height: calc(100vh - 32px);
     display: flex;
     flex-direction: column;
@@ -423,8 +429,19 @@ defineExpose({ showDia })
         gap: 18px;
         padding-right: 40px;
 
+        // на телефоні: маленька іконка поруч із заголовком, кнопки — на всю ширину під ними
         @media (max-width: 767px) {
-            gap: 12px;
+            display: grid;
+            grid-template-columns: 44px 1fr;
+            column-gap: 12px;
+            row-gap: 2px;
+            align-items: center;
+            padding-right: 0;
+
+            .tu__head-info { display: contents; }
+            .tu__name { grid-column: 2; margin-right: 40px; font-size: 22px; }
+            .tu__sub { grid-column: 2; margin-right: 40px; }
+            .tu__head-actions { grid-column: 1 / -1; margin-top: 10px; }
         }
     }
 
@@ -447,10 +464,11 @@ defineExpose({ showDia })
         }
 
         @media (max-width: 767px) {
-            width: 56px;
-            height: 56px;
+            grid-row: 1 / span 2;
+            width: 44px;
+            height: 44px;
 
-            img { width: 34px; }
+            img { width: 28px; }
         }
     }
 
@@ -727,6 +745,7 @@ defineExpose({ showDia })
     // Candara, а не VollkornSC: у капітелі літери коду схожі на малі
     &__purpose-value {
         font-family: "Candara", sans-serif;
+        font-variant-numeric: lining-nums;
         font-size: 19px;
         line-height: 1.3;
         letter-spacing: 0.02em;
@@ -741,6 +760,7 @@ defineExpose({ showDia })
     &__purpose-hint {
         margin: 0;
         font-family: "Candara", sans-serif;
+        font-variant-numeric: lining-nums;
         font-size: 13px;
         line-height: 1.4;
         color: rgba(248, 248, 248, 0.65);
@@ -852,6 +872,45 @@ defineExpose({ showDia })
         }
     }
 
+    &__support {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 14px 16px;
+        border: 1px solid rgba(255, 183, 77, 0.45);
+        border-left: 3px solid #ffb74d;
+        border-radius: 0 5px 5px 0;
+        background: linear-gradient(90deg, rgba(255, 183, 77, 0.14) 0%, rgba(255, 183, 77, 0.03) 100%);
+        font-family: "Candara", sans-serif;
+        font-variant-numeric: lining-nums;
+
+        > i {
+            flex-shrink: 0;
+            margin-top: 2px;
+            font-size: 18px;
+            color: #ffb74d;
+        }
+
+        p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.45;
+            color: rgba(248, 248, 248, 0.85);
+        }
+
+        b {
+            color: #f8f8f8;
+            font-weight: 700;
+        }
+    }
+
+    &__support-title {
+        margin-bottom: 4px !important;
+        font-size: 15px !important;
+        font-weight: 700;
+        color: #ffb74d !important;
+    }
+
     &__notes-muted {
         color: rgba(248, 248, 248, 0.5) !important;
 
@@ -921,6 +980,7 @@ defineExpose({ showDia })
 
     &__value {
         font-family: "Candara", sans-serif;
+        font-variant-numeric: lining-nums;
         font-size: 16px;
         letter-spacing: 0.02em;
         color: #f8f8f8;
