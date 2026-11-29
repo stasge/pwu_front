@@ -203,9 +203,6 @@ defineExpose({ showDia })
                                 <button v-if="view !== 'history'" type="button" class="tu__chip" @click="openHistory">
                                     <i class="pi pi-history"></i> Історія платежів
                                 </button>
-                                <span v-if="info && view !== 'history'" class="tu__badge" :class="{ 'tu__badge--off': !info.enabled }">
-                                    {{ info.enabled ? 'Автоматичне зарахування' : 'Автозарахування вимкнене' }}
-                                </span>
                             </div>
                         </div>
                     </div>
@@ -499,22 +496,6 @@ defineExpose({ showDia })
         font-size: 14px;
         color: rgba(248, 248, 248, 0.5);
         overflow-wrap: anywhere;
-    }
-
-    &__badge {
-        padding: 3px 10px;
-        border-radius: 12px;
-        font-family: "Candara", sans-serif;
-        font-size: 12px;
-        color: #AEE961;
-        background: rgba(174, 233, 97, 0.1);
-        border: 1px solid rgba(174, 233, 97, 0.35);
-
-        &--off {
-            color: rgba(248, 248, 248, 0.6);
-            background: rgba(248, 248, 248, 0.05);
-            border-color: rgba(248, 248, 248, 0.2);
-        }
     }
 
     &__head-actions {
