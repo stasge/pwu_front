@@ -299,7 +299,7 @@ defineExpose({ showDia })
                             <section class="tu__notes">
                                 <p>
                                     <i class="pi pi-wallet"></i>
-                                    {{ uahPerGold }} грн = 1 голда, решта суми — сріблом (1 грн = 33 срібла). У бонусні періоди — з бонусом.
+                                    {{ uahPerGold }} грн = 1 голда.
                                 </p>
                                 <p v-if="info?.enabled">
                                     <i class="pi pi-bolt"></i>
