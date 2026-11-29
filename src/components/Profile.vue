@@ -295,6 +295,7 @@ watch(
                     <p v-if="goldError" class="profile__top-up-text profile__top-up-text--error">{{ goldError }}</p>
                     <p v-else class="profile__top-up-text">
                         Скільки голди ви отримали за підтримку проєкту на всі ігрові акаунти за весь час.
+                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-link">Статистика →</router-link>
                     </p>
 
                     <div class="profile__top-up-actions">
@@ -302,9 +303,6 @@ watch(
                             <img src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
                             <span>Підтримати проєкт</span>
                         </button>
-                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-btn fantasy-btn small thin">
-                            <span>Статистика</span>
-                        </router-link>
                     </div>
                 </div>
 
@@ -655,9 +653,21 @@ watch(
     &__top-up-actions {
         margin-top: auto;
         display: flex;
-        flex-wrap: wrap;
         justify-content: center;
-        gap: 10px;
+    }
+
+    // компактне посилання в кінці тексту, щоб блок не ставав вищим за сусідні
+    &__top-up-link {
+        white-space: nowrap;
+        color: #fbd298;
+        text-decoration: none;
+        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
+        transition: color 0.2s ease, border-color 0.2s ease;
+
+        &:hover {
+            color: #fff;
+            border-bottom-color: #fff;
+        }
     }
 
     &__top-up-btn {
