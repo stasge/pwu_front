@@ -337,7 +337,10 @@ defineExpose({ showDia })
                                         </span>
                                     </div>
                                     <span v-if="p.gold" class="tu-pay__gold">
-                                        +{{ formatGold(p.gold) }}
+                                        <span class="tu-pay__gold-value">
+                                            {{ formatGold(p.gold) }}
+                                            <img src="@/assets/images/gold-coin.png" alt="голда">
+                                        </span>
                                         <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
                                     </span>
                                 </li>
@@ -977,10 +980,23 @@ defineExpose({ showDia })
         color: #f8f8f8;
     }
 
+    // VollkornSC: у Candara цифри «старого стилю» й погано читаються
     &__meta {
-        font-family: "Candara", sans-serif;
+        font-family: "VollkornSC", sans-serif;
         font-size: 13px;
         color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__gold-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+
+        img {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+        }
     }
 
     &__gold {
@@ -988,7 +1004,6 @@ defineExpose({ showDia })
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        // VollkornSC: у Candara цифри «старого стилю» й погано читаються
         font-family: "VollkornSC", sans-serif;
         font-size: 14px;
         color: var(--accent);

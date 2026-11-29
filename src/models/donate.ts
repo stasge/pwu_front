@@ -103,12 +103,11 @@ export const DONATE_REQUISITES: { label: string, value: string }[] = [
     { label: 'Банк', value: 'АТ КБ "ПРИВАТБАНК"' },
 ]
 
-// "33.33" -> "33 г 33 ср": 1 голда = 100 срібла магазину
+// "33.33" -> "33,33", "10.00" -> "10": голда з копійками-сріблом (1 голда = 100 срібла магазину)
 export const formatGold = (value: string | null) => {
     if (value == null) return '—'
     const cents = Math.round(Number(value) * 100)
     const gold = Math.floor(cents / 100)
     const silver = cents % 100
-    if (!silver) return `${gold} г`
-    return gold ? `${gold} г ${silver} ср` : `${silver} ср`
+    return silver ? `${gold},${String(silver).padStart(2, '0')}` : String(gold)
 }
