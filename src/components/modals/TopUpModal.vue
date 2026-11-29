@@ -988,8 +988,9 @@ defineExpose({ showDia })
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        font-family: "Candara", sans-serif;
-        font-size: 13px;
+        // VollkornSC: у Candara цифри «старого стилю» й погано читаються
+        font-family: "VollkornSC", sans-serif;
+        font-size: 14px;
         color: var(--accent);
         white-space: nowrap;
         padding: 3px 10px;
