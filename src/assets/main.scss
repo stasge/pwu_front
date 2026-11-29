@@ -307,8 +307,6 @@ a {
   justify-content: center;
   gap: 5px;
 
-  // Бічні частини заходять на середню на 2-3px (їхній внутрішній край — та сама смуга й фон, що в середини):
-  // інакше на дробових пікселях і при масштабуванні між ними видно щілину
   &.small {
     font-size: 16px;
     padding: 10px 0px;
@@ -316,13 +314,13 @@ a {
     &::before {
       width: 15px;
       height: 44px;
-      left: -12px;
+      left: -15px;
     }
 
     &::after {
       width: 15px;
       height: 44px;
-      right: -12px;
+      right: -15px;
     }
   }
 
@@ -331,7 +329,7 @@ a {
     
     &::before {
       height: 51px;
-      left: -17px;
+      left: -19px;
     }
 
     &::after {
@@ -365,12 +363,12 @@ a {
     }
 
     &::before {
-      left: -10px;
+      left: -12px;
       background: url("@/assets/images/thin-fantasy-btn-bg-left.png") no-repeat center / 100% 100%;
     }
 
     &::after {
-      right: -10px;
+      right: -12px;
       background: url("@/assets/images/thin-fantasy-btn-bg-right.png") no-repeat center / 100% 100%;
     }
   }
@@ -400,7 +398,7 @@ a {
   &::before {
     content: '';
     position: absolute;
-    left: -17px;
+    left: -20px;
     top: 50%;
     transform: translateY(-50%);
     width: 20px;
@@ -412,7 +410,7 @@ a {
   &::after {
     content: '';
     position: absolute;
-    right: -17px;
+    right: -18px;
     top: 50%;
     transform: translateY(-50%);
     width: 20px;
