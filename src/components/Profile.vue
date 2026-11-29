@@ -294,8 +294,8 @@ watch(
                     </div>
                     <p v-if="goldError" class="profile__top-up-text profile__top-up-text--error">{{ goldError }}</p>
                     <p v-else class="profile__top-up-text">
-                        Скільки голди ви отримали за підтримку проєкту на всі ігрові акаунти за весь час.
-                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-link">Статистика →</router-link>
+                        Скільки голди ви отримали за підтримку проєкту на всі ігрові акаунти.
+                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-link">Дивитися →</router-link>
                     </p>
 
                     <div class="profile__top-up-actions">
