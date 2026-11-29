@@ -2,6 +2,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
 import { fetchPost } from '@/utils/fetchApi';
+import { donateExportCsv, downloadText, type DonateExportRow } from '@/utils/donateExport';
+import { useToast } from 'vue-toastification';
 import Modal from '@/components/base/modal.vue';
 import Pagination from '@/components/base/Pagination.vue';
 import {
@@ -26,6 +28,7 @@ const FILTERS: { value: Filter, label: string }[] = [
 ]
 
 const { wrapAsyncCall } = useAsyncCallWrapper()
+const toast = useToast()
 
 const filter = ref<Filter>('open')
 const page = ref(1)
@@ -94,6 +97,19 @@ const loadClans = async () => {
     if (!/^\d{4}-\d{2}$/.test(clanMonth.value)) return
     const resp = await wrapAsyncCall(() => fetchPost('admin/donate/clans', { month: clanMonth.value }))
     clans.value = resp?.data ?? null
+}
+
+// Експорт зарахованих автоплатежів місяця в CSV (колонки як у ручній таблиці підтримки)
+const exportMonth = async () => {
+    if (!/^\d{4}-\d{2}$/.test(clanMonth.value)) return
+    const resp = await wrapAsyncCall(() => fetchPost('admin/donate/export', { month: clanMonth.value }))
+    const rows: DonateExportRow[] = resp?.data?.payments ?? []
+    if (!resp) return
+    if (!rows.length) {
+        toast.info('За цей місяць зарахованих автоплатежів немає')
+        return
+    }
+    downloadText(donateExportCsv(rows), `Автодонати ${clanMonth.value}.csv`)
 }
 
 watch(clanMonth, loadClans)
@@ -187,13 +203,18 @@ onMounted(() => {
         <section class="admin-donate__clans">
             <div class="admin-donate__header">
                 <h2 class="admin-donate__subtitle">Клановий облік</h2>
-                <label class="admin-donate__month">
-                    Місяць
-                    <input v-model="clanMonth" type="month">
-                </label>
+                <div class="admin-donate__month-tools">
+                    <label class="admin-donate__month">
+                        Місяць
+                        <input v-model="clanMonth" type="month">
+                    </label>
+                    <button class="fantasy-btn small thin" @click="exportMonth"><span>Експорт CSV</span></button>
+                </div>
             </div>
             <p class="admin-donate__muted admin-donate__small">
                 Зараховані платежі за місяць (за датою платежу в банку), згруповані за кланом персонажа на момент зарахування.
+                Експорт — кожен автоплатіж окремим рядком з колонками як у ручній таблиці (Логін, Статус «авто», Клан, Голд (сума) без бонусу),
+                щоб звірити дублі й порахувати кешбек.
             </p>
             <div class="admin-donate__table-wrap">
                 <table class="admin-donate__table">
@@ -386,6 +407,13 @@ onMounted(() => {
         font-size: clamp(22px, 2.4vw, 30px);
         font-weight: 400;
         letter-spacing: -0.05em;
+    }
+
+    &__month-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 24px;
     }
 
     &__month {
