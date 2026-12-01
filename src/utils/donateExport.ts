@@ -53,22 +53,29 @@ const cell = (v: unknown) => {
     return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
+// Текст, який вписує платник або гравець (призначення, ім'я платника, нік, назва клану), Excel виконав би
+// як формулу, якщо він починається з = + - @ (CSV-ін'єкція). Такий текст починаємо з апострофа.
+const text = (v: string | null | undefined) => {
+    const s = v ?? ''
+    return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
+}
+
 export function donateExportCsv(rows: DonateExportRow[]): string {
     const lines = [HEADER.map(cell).join(';')]
     for (const r of rows) {
         lines.push([
             r.login ?? '',
             DONATE_EXPORT_STATUS,
-            r.faction_id ? (r.faction_name ?? '') : '',
+            r.faction_id ? text(r.faction_name) : '',
             num(r.gold),
             '',
-            r.role_name ?? '',
+            text(r.role_name),
             bankDate(r.time),
             num(r.amount),
             num(r.gold_bonus),
             num(r.bonus_percent),
-            r.payer_name ?? '',
-            r.purpose ?? '',
+            text(r.payer_name),
+            text(r.purpose),
             r.num_doc ?? '',
             r.game_id ?? '',
             r.role_id ?? '',
