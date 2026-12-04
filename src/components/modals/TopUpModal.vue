@@ -10,7 +10,6 @@ import type { GameUser } from '@/models/user';
 import {
     DONATE_PURPOSE_PREFIX,
     DONATE_REQUISITES,
-    DONATE_STATUS_LABELS,
     DONATE_TRACK_LABELS,
     DONATE_TRACK_STEP,
     DONATE_TRACK_STEPS,
@@ -33,7 +32,7 @@ interface GameRole {
     name: string
 }
 
-type View = 'accounts' | 'roles' | 'pay' | 'history'
+type View = 'accounts' | 'roles' | 'pay' | 'history' | 'payment'
 
 const toast = useToast()
 const userStore = useUserStore()
@@ -60,12 +59,17 @@ const title = computed(() => ({
     roles: 'Оберіть персонажа',
     pay: 'Підтримати проєкт',
     history: 'Історія платежів',
+    payment: 'Платіж',
 })[view.value])
 
 const subtitle = computed(() => {
     if (view.value === 'accounts') return 'Оберіть ігровий акаунт, на який надійде голда'
     if (view.value === 'roles') return `Ігровий акаунт · ${account.value?.username ?? ''}`
     if (view.value === 'pay') return `${roleCode.value?.role_name ?? ''} · ${account.value?.username ?? ''}`
+    if (view.value === 'payment') {
+        const e = selectedEntry.value
+        return e ? [e.roleName, e.account].filter(Boolean).join(' · ') : ''
+    }
     return 'Платежі на всі ваші ігрові акаунти'
 })
 
@@ -130,7 +134,7 @@ const chooseRole = async (role: GameRole) => {
 }
 
 const openHistory = async () => {
-    if (view.value !== 'history') prevView.value = view.value
+    if (view.value !== 'history' && view.value !== 'payment') prevView.value = view.value
     view.value = 'history'
     loading.value = true
     error.value = ''
@@ -141,7 +145,8 @@ const openHistory = async () => {
 
 const back = () => {
     error.value = ''
-    if (view.value === 'history') view.value = prevView.value
+    if (view.value === 'payment') view.value = 'history'
+    else if (view.value === 'history') view.value = prevView.value
     else if (view.value === 'pay') view.value = 'roles'
     else if (view.value === 'roles') view.value = 'accounts'
 }
@@ -179,25 +184,74 @@ const saveTracks = () => {
 const trackPayment = (t: DonateTrack): DonatePayment | null =>
     info.value?.payments.find(p => p.role_id === t.role_id && !t.baseline.includes(p.id)) ?? null
 
-const trackStatus = (t: DonateTrack): DonateTrackStatus => trackPayment(t)?.status ?? 'waiting'
+// ---------- Записи історії: платежі й очікувані після «Я оплатив» ----------
+// Запис — або платіж з бази/банку, або «Я оплатив», для якого платіж ще не надійшов (waiting).
+interface Entry {
+    key: string
+    status: DonateTrackStatus
+    payment: DonatePayment | null
+    track: DonateTrack | null
+    roleName: string
+    account: string
+}
 
-const isFinal = (t: DonateTrack) => ['credited', 'rejected'].includes(trackStatus(t))
+type Filter = 'all' | 'active' | 'credited' | 'rejected'
 
-const trackHint = (t: DonateTrack) => {
-    const p = trackPayment(t)
-    switch (trackStatus(t)) {
+const FILTERS: { id: Filter, label: string }[] = [
+    { id: 'all', label: 'Усі' },
+    { id: 'active', label: 'В обробці' },
+    { id: 'credited', label: 'Зараховані' },
+    { id: 'rejected', label: 'Відхилені' },
+]
+
+const ACTIVE: DonateTrackStatus[] = ['waiting', 'bank', 'review', 'pending']
+
+const filter = ref<Filter>('all')
+
+const accountName = (gameId: number | null) => accounts.value.find(a => a.id_game === gameId)?.username ?? ''
+
+const entries = computed<Entry[]>(() => {
+    const payments = info.value?.payments ?? []
+    const waiting: Entry[] = tracks.value
+        .filter(t => !trackPayment(t))
+        .map(t => ({ key: `t${t.role_id}`, status: 'waiting', payment: null, track: t, roleName: t.role_name, account: t.account }))
+    const paid: Entry[] = payments.map(p => ({
+        key: `p${p.id}`,
+        status: p.status,
+        payment: p,
+        track: tracks.value.find(t => trackPayment(t)?.id === p.id) ?? null,
+        roleName: p.role_name ?? '',
+        account: accountName(p.game_id),
+    }))
+    return [...waiting, ...paid]
+})
+
+const isActive = (e: Entry) => ACTIVE.includes(e.status)
+
+const filterCount = (f: Filter) => entries.value.filter(e => f === 'all'
+    || (f === 'active' ? isActive(e) : e.status === f)).length
+
+const filteredEntries = computed(() => entries.value.filter(e => filter.value === 'all'
+    || (filter.value === 'active' ? isActive(e) : e.status === filter.value)))
+
+const entryOfTrack = (t: DonateTrack) => entries.value.find(e => e.track?.role_id === t.role_id) ?? null
+
+const entryHint = (e: Entry) => {
+    const p = e.payment
+    const sum = `${formatUah(p?.amount)} грн`
+    switch (e.status) {
         case 'waiting':
-            return now.value - t.since > LATE_MS
-                ? `Платіж досі не надійшов. Перевірте, що в призначенні був код ${t.code}. Якщо коду не було, платіж перевірить адміністратор — напишіть у підтримку з квитанцією.`
+            return e.track && now.value - e.track.since > LATE_MS
+                ? `Платіж досі не надійшов. Перевірте, що в призначенні був код ${e.track.code}. Якщо коду не було, платіж перевірить адміністратор — напишіть у підтримку з квитанцією.`
                 : 'Банк зазвичай передає платіж до 10 хвилин. Статус оновлюється сам.'
         case 'bank':
-            return `${formatUah(p?.amount)} грн — банк ще проводить платіж. Голду буде зараховано одразу після цього.`
+            return `${sum} — банк ще проводить платіж. Голду буде зараховано одразу після цього.`
         case 'review':
-            return `${formatUah(p?.amount)} грн — платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
+            return `${sum} — платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
         case 'pending':
-            return `${formatUah(p?.amount)} грн — голда надходить на акаунт ${t.account}, зазвичай за хвилину.`
+            return `${sum} — голда надходить на акаунт ${e.account}, зазвичай за хвилину.`
         case 'credited':
-            return `${formatUah(p?.amount)} грн → ${formatGoldWord(p?.gold ?? null)}${p?.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${t.account}. Дякуємо за підтримку!`
+            return `${sum} → ${formatGoldWord(p?.gold ?? null)}${p?.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${e.account}. Дякуємо за підтримку!`
         default:
             return 'Напишіть у підтримку, додавши квитанцію про оплату.'
     }
@@ -205,27 +259,87 @@ const trackHint = (t: DonateTrack) => {
 
 const currentTrack = computed(() => roleCode.value ? tracks.value.find(t => t.role_id === roleCode.value?.role_id) ?? null : null)
 
-// картки статусу: на першому екрані — усі, на екрані оплати — лише цього персонажа
-const visibleTracks = computed(() => {
-    if (view.value === 'accounts') return tracks.value
-    if (view.value === 'pay' && currentTrack.value) return [currentTrack.value]
-    return []
+// картки статусу: на першому екрані — усі «Я оплатив», на екрані оплати — лише цього персонажа
+const visibleEntries = computed<Entry[]>(() => {
+    const list = view.value === 'accounts' ? tracks.value
+        : view.value === 'pay' && currentTrack.value ? [currentTrack.value] : []
+    return list.map(entryOfTrack).filter((e): e is Entry => !!e)
 })
+
+// ---------- Картка одного платежу ----------
+// Платіж, який банк ще проводить, має тимчасовий id: після проведення шукаємо його за персонажем і сумою.
+const selected = ref<{ key: string, roleId: number | null, amount: string | null } | null>(null)
+
+const selectedEntry = computed<Entry | null>(() => {
+    const s = selected.value
+    if (!s) return null
+    return entries.value.find(e => e.key === s.key)
+        ?? entries.value.find(e => e.payment && e.payment.role_id === s.roleId && e.payment.amount === s.amount)
+        ?? entries.value.find(e => e.track?.role_id === s.roleId)
+        ?? null
+})
+
+// картка статусу вгорі: на екрані платежу — цей платіж, інакше — «Я оплатив»
+const cardEntries = computed<Entry[]>(() => {
+    if (view.value === 'payment') return selectedEntry.value ? [selectedEntry.value] : []
+    return visibleEntries.value
+})
+
+// "14:05" сьогодні, інакше "04.12 14:05"
+const formatClock = (ms: number) => {
+    const d = new Date(ms)
+    const two = (n: number) => String(n).padStart(2, '0')
+    const time = `${two(d.getHours())}:${two(d.getMinutes())}`
+    return d.toDateString() === new Date().toDateString() ? time : `${two(d.getDate())}.${two(d.getMonth() + 1)} ${time}`
+}
+
+const detailRows = computed(() => {
+    const e = selectedEntry.value
+    if (!e) return []
+    const p = e.payment
+    const rows: { label: string, value: string }[] = [
+        { label: 'Статус', value: DONATE_TRACK_LABELS[e.status] },
+        { label: 'Дата платежу', value: p ? formatTime(p.time) : 'Платіж ще не надійшов' },
+    ]
+    if (p) rows.push({ label: 'Сума', value: `${formatUah(p.amount)} грн` })
+    if (e.roleName) rows.push({ label: 'Персонаж', value: e.roleName })
+    if (e.account) rows.push({ label: 'Ігровий акаунт', value: e.account })
+    if (p?.faction_name) rows.push({ label: 'Клан (для кешбеку)', value: p.faction_name })
+    if (p?.gold) rows.push({ label: 'Зараховано', value: `${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''}` })
+    if (e.track) {
+        rows.push({ label: 'Код у призначенні', value: e.track.code })
+        rows.push({ label: '«Я оплатив» натиснуто', value: formatClock(e.track.since) })
+    }
+    return rows
+})
+
+const openEntry = (e: Entry) => {
+    selected.value = {
+        key: e.key,
+        roleId: e.payment?.role_id ?? e.track?.role_id ?? null,
+        amount: e.payment?.amount ?? null,
+    }
+    view.value = 'payment'
+}
 
 const stopPolling = () => {
     if (pollTimer) clearInterval(pollTimer)
     pollTimer = null
 }
 
+// поки вікно відкрите й є незавершені платежі — оновлюємо статуси
+const hasActive = computed(() => entries.value.some(isActive))
+
 const restartPolling = () => {
     stopPolling()
-    if (!showed.value || !tracks.value.some(t => !isFinal(t))) return
+    if (!showed.value || !hasActive.value) return
     pollTimer = setInterval(async () => {
         now.value = Date.now()
         await loadInfo()
-        if (!tracks.value.some(t => !isFinal(t))) stopPolling()
     }, POLL_MS)
 }
+
+watch(hasActive, () => restartPolling())
 
 const startTrack = async () => {
     if (!roleCode.value || !account.value) return
@@ -327,7 +441,7 @@ defineExpose({ showDia })
                                 <button v-if="view !== 'accounts'" type="button" class="tu__chip tu__chip--back" @click="back">
                                     <i class="pi pi-arrow-left"></i> Назад
                                 </button>
-                                <button v-if="view !== 'history'" type="button" class="tu__chip" @click="openHistory">
+                                <button v-if="view !== 'history' && view !== 'payment'" type="button" class="tu__chip" @click="openHistory">
                                     <i class="pi pi-history"></i> Історія платежів
                                 </button>
                             </div>
@@ -339,30 +453,33 @@ defineExpose({ showDia })
                     <div class="tu__body">
                         <p v-if="error" class="tu__state tu__state--error">{{ error }}</p>
 
-                        <!-- Статус платежу після «Я оплатив» -->
-                        <section v-for="t in visibleTracks" :key="t.role_id" class="tu-track" :class="`tu-track--${trackStatus(t)}`" aria-live="polite">
+                        <!-- Статус платежу: після «Я оплатив» і на картці платежу з історії -->
+                        <section v-for="e in cardEntries" :key="e.key" class="tu-track" :class="`tu-track--${e.status}`" aria-live="polite">
                             <div class="tu-track__head">
-                                <span class="tu-track__who">{{ t.role_name }} · {{ t.account }}</span>
-                                <button type="button" class="tu-track__close" :title="isFinal(t) ? 'Прибрати' : 'Не стежити за цим платежем'" @click="stopTrack(t)">
+                                <span class="tu-track__who">{{ [e.roleName, e.account].filter(Boolean).join(' · ') }}</span>
+                                <button v-if="view !== 'payment'" type="button" class="tu-track__more" @click="openEntry(e)">
+                                    Детальніше <i class="pi pi-angle-right"></i>
+                                </button>
+                                <button v-if="e.track" type="button" class="tu-track__close" :title="isActive(e) ? 'Не стежити за цим платежем' : 'Прибрати'" @click="stopTrack(e.track)">
                                     <i class="pi pi-times"></i>
                                 </button>
                             </div>
                             <p class="tu-track__status">
-                                <i v-if="!isFinal(t)" class="pi pi-spin pi-spinner"></i>
-                                <i v-else-if="trackStatus(t) === 'credited'" class="pi pi-check-circle"></i>
+                                <i v-if="isActive(e)" class="pi pi-spin pi-spinner"></i>
+                                <i v-else-if="e.status === 'credited'" class="pi pi-check-circle"></i>
                                 <i v-else class="pi pi-times-circle"></i>
-                                {{ DONATE_TRACK_LABELS[trackStatus(t)] }}
+                                {{ DONATE_TRACK_LABELS[e.status] }}
                             </p>
                             <ol class="tu-track__steps">
                                 <li v-for="(step, i) in DONATE_TRACK_STEPS" :key="step" :class="{
-                                    'is-done': i < DONATE_TRACK_STEP[trackStatus(t)] || trackStatus(t) === 'credited',
-                                    'is-current': i === DONATE_TRACK_STEP[trackStatus(t)] && trackStatus(t) !== 'credited',
+                                    'is-done': i < DONATE_TRACK_STEP[e.status] || e.status === 'credited',
+                                    'is-current': i === DONATE_TRACK_STEP[e.status] && e.status !== 'credited',
                                 }">
                                     <span class="tu-track__dot"></span>
                                     <span class="tu-track__step">{{ step }}</span>
                                 </li>
                             </ol>
-                            <p class="tu-track__hint">{{ trackHint(t) }}</p>
+                            <p class="tu-track__hint">{{ entryHint(e) }}</p>
                         </section>
 
                         <!-- 1. Ігровий акаунт -->
@@ -477,28 +594,59 @@ defineExpose({ showDia })
                         <!-- Історія -->
                         <template v-else-if="view === 'history'">
                             <p v-if="loading && !info" class="tu__state">Завантаження…</p>
-                            <p v-else-if="info && !info.payments.length" class="tu__empty">Платежів ще не було.</p>
-                            <ul v-else-if="info" class="tu__list">
-                                <li v-for="p in info.payments" :key="p.id" class="tu-pay" :class="`tu-pay--${p.status}`">
-                                    <span class="tu-pay__icon">
-                                        <i class="pi" :class="{
-                                            'pi-check': p.status === 'credited',
-                                            'pi-clock': p.status === 'pending',
-                                            'pi-hourglass': p.status === 'bank',
-                                            'pi-eye': p.status === 'review',
-                                            'pi-times': p.status === 'rejected',
-                                        }"></i>
-                                    </span>
-                                    <div class="tu-pay__body">
-                                        <span class="tu-pay__amount">{{ formatUah(p.amount) }} грн<template v-if="p.role_name"> · {{ p.role_name }}</template></span>
-                                        <span class="tu-pay__meta">
-                                            {{ formatTime(p.time) }} · {{ DONATE_STATUS_LABELS[p.status] ?? p.status }}<template v-if="p.faction_name"> · клан {{ p.faction_name }}</template>
-                                        </span>
+                            <p v-else-if="info && !entries.length" class="tu__empty">Платежів ще не було.</p>
+                            <template v-else-if="info">
+                                <div class="tu-filters" role="tablist" aria-label="Фільтр платежів">
+                                    <button v-for="f in FILTERS" :key="f.id" type="button" role="tab" class="tu-filters__btn"
+                                        :class="{ 'is-active': filter === f.id }" :aria-selected="filter === f.id" @click="filter = f.id">
+                                        {{ f.label }} <span>{{ filterCount(f.id) }}</span>
+                                    </button>
+                                </div>
+                                <p v-if="!filteredEntries.length" class="tu__empty">Таких платежів немає.</p>
+                                <ul v-else class="tu__list">
+                                    <li v-for="e in filteredEntries" :key="e.key">
+                                        <button type="button" class="tu-pay" :class="`tu-pay--${e.status}`" @click="openEntry(e)">
+                                            <span class="tu-pay__icon">
+                                                <i class="pi" :class="{
+                                                    'pi-check': e.status === 'credited',
+                                                    'pi-clock': e.status === 'pending' || e.status === 'waiting',
+                                                    'pi-hourglass': e.status === 'bank',
+                                                    'pi-eye': e.status === 'review',
+                                                    'pi-times': e.status === 'rejected',
+                                                }"></i>
+                                            </span>
+                                            <span class="tu-pay__body">
+                                                <span class="tu-pay__amount">
+                                                    <template v-if="e.payment">{{ formatUah(e.payment.amount) }} грн</template>
+                                                    <template v-else>Очікується платіж</template>
+                                                    <template v-if="e.roleName"> · {{ e.roleName }}</template>
+                                                </span>
+                                                <span class="tu-pay__meta">
+                                                    <template v-if="e.payment">{{ formatTime(e.payment.time) }}</template>
+                                                    <template v-else-if="e.track">з {{ formatClock(e.track.since) }}</template>
+                                                    · <span class="tu-pay__status">{{ DONATE_TRACK_LABELS[e.status] }}</span>
+                                                </span>
+                                            </span>
+                                            <span v-if="e.payment?.gold" class="tu-pay__gold">
+                                                <span>{{ formatGoldWord(e.payment.gold) }}</span>
+                                                <small v-if="e.payment.bonus_percent">бонус {{ e.payment.bonus_percent }}%</small>
+                                            </span>
+                                            <i class="pi pi-angle-right tu-pay__arrow"></i>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </template>
+                        </template>
+
+                        <!-- Один платіж: етапи (картка вгорі) і подробиці -->
+                        <template v-else-if="view === 'payment'">
+                            <p v-if="!selectedEntry" class="tu__empty">Платіж не знайдено. Поверніться до історії.</p>
+                            <ul v-else class="tu__list">
+                                <li v-for="row in detailRows" :key="row.label" class="tu-item">
+                                    <div class="tu-item__body">
+                                        <span class="tu-item__label">{{ row.label }}</span>
+                                        <span class="tu-item__value">{{ row.value }}</span>
                                     </div>
-                                    <span v-if="p.gold" class="tu-pay__gold">
-                                        <span>{{ formatGoldWord(p.gold) }}</span>
-                                        <small v-if="p.bonus_percent">бонус {{ p.bonus_percent }}%</small>
-                                    </span>
                                 </li>
                             </ul>
                         </template>
@@ -1182,6 +1330,24 @@ defineExpose({ showDia })
         overflow-wrap: anywhere;
     }
 
+    &__more {
+        margin-left: auto;
+        padding: 2px 8px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: rgba(248, 248, 248, 0.7);
+        font-family: "Candara", sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+
+        i { font-size: 11px; }
+        &:hover { color: #fbd298; }
+    }
+
     &__close {
         flex-shrink: 0;
         width: 26px;
@@ -1286,16 +1452,77 @@ defineExpose({ showDia })
     }
 }
 
+.tu-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    &__btn {
+        padding: 5px 12px;
+        border-radius: 14px;
+        border: 1px solid rgba(248, 248, 248, 0.18);
+        background: rgba(248, 248, 248, 0.04);
+        color: rgba(248, 248, 248, 0.75);
+        font-family: "Candara", sans-serif;
+        font-variant-numeric: lining-nums;
+        font-size: 13px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+        span {
+            min-width: 18px;
+            padding: 0 5px;
+            border-radius: 9px;
+            font-size: 11px;
+            line-height: 16px;
+            text-align: center;
+            background: rgba(248, 248, 248, 0.1);
+        }
+
+        &:hover { border-color: rgba(251, 210, 152, 0.5); color: #f8f8f8; }
+
+        &.is-active {
+            color: #111;
+            background: #fbd298;
+            border-color: #fbd298;
+
+            span { background: rgba(0, 0, 0, 0.15); }
+        }
+    }
+}
+
 .tu-pay {
     --accent: #fbd298;
 
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 14px;
     padding: 10px 14px;
     background: rgba(250, 250, 250, 0.04);
+    border: none;
     border-left: 2px solid var(--accent);
     border-radius: 0 5px 5px 0;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s ease;
+
+    &:hover { background: rgba(251, 210, 152, 0.08); }
+
+    &--waiting { --accent: rgba(248, 248, 248, 0.45); }
+
+    &__status { color: var(--accent); }
+
+    &__arrow {
+        flex-shrink: 0;
+        font-size: 12px;
+        color: rgba(251, 210, 152, 0.7);
+    }
 
     &--credited { --accent: #AEE961; background: rgba(174, 233, 97, 0.05); }
     &--pending { --accent: #ffdc50; }
