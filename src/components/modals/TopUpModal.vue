@@ -474,6 +474,20 @@ defineExpose({ showDia })
 
                         <!-- Історія -->
                         <template v-else-if="view === 'history'">
+                            <div class="tu__support tu__support--history">
+                                <i class="pi pi-info-circle"></i>
+                                <div>
+                                    <p class="tu__support-title">Не бачите свого платежу?</p>
+                                    <p>
+                                        Платіж з'явиться тут, щойно надійде на наш рахунок. Зазвичай це займає до 10 хвилин,
+                                        але в неробочі години банку може тривати довше.
+                                    </p>
+                                    <p>
+                                        Якщо платіж довго не з'являється, напишіть у підтримку на сайті або в discord —
+                                        <b>Oleksandr (volvan_007)</b>, додавши квитанцію про оплату.
+                                    </p>
+                                </div>
+                            </div>
                             <p v-if="loading && !info" class="tu__state">Завантаження…</p>
                             <p v-else-if="info && !entries.length" class="tu__empty">Платежів ще не було.</p>
                             <template v-else-if="info">
@@ -1066,6 +1080,14 @@ defineExpose({ showDia })
         b {
             color: #f8f8f8;
             font-weight: 700;
+        }
+    }
+
+    &__support--history {
+        margin-bottom: 14px;
+
+        p:last-child {
+            margin-top: 6px;
         }
     }
 
