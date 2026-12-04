@@ -1,10 +1,12 @@
 // Автоматичні донати (pwu_back /api/user/donate, /api/user/donate/code, /api/admin/donate/*)
 import { ukPlural } from '@/utils/dateUtils'
 
-export type DonatePublicStatus = 'credited' | 'pending' | 'review' | 'rejected'
+// bank — платіж надійшов, банк ще його проводить; review — надійшов, перевіряє адміністратор;
+// pending — надійшов, голда зараховується; credited — зараховано; rejected — відхилено
+export type DonatePublicStatus = 'bank' | 'review' | 'pending' | 'credited' | 'rejected'
 
 export interface DonatePayment {
-    id: number
+    id: number // від'ємний — платіж, який банк ще проводить (його ще немає в базі сайту)
     time: string | null // час платежу в банку, yyyy-MM-dd HH:mm:ss
     amount: string // грн
     game_id: number | null
@@ -30,10 +32,44 @@ export interface DonateRoleCode {
 }
 
 export const DONATE_STATUS_LABELS: Record<DonatePublicStatus, string> = {
-    credited: 'Зараховано',
-    pending: 'Зараховується',
-    review: 'На перевірці',
+    bank: 'Надійшов, очікує підтвердження',
+    review: 'Надійшов, очікує підтвердження',
+    pending: 'Надійшов, голда зараховується',
+    credited: 'Голду зараховано',
     rejected: 'Відхилено',
+}
+
+// Стан платежу, за яким стежить гравець після «Я оплатив»: waiting — платіж ще не надійшов
+export type DonateTrackStatus = 'waiting' | DonatePublicStatus
+
+export const DONATE_TRACK_LABELS: Record<DonateTrackStatus, string> = {
+    waiting: 'Платіж ще не надійшов',
+    ...DONATE_STATUS_LABELS,
+    rejected: 'Платіж відхилено',
+}
+
+// Етапи на картці: надходження → підтвердження → зарахування → зараховано
+export const DONATE_TRACK_STEP: Record<DonateTrackStatus, number> = {
+    waiting: 0,
+    bank: 1,
+    review: 1,
+    pending: 2,
+    credited: 3,
+    rejected: 1,
+}
+
+export const DONATE_TRACK_STEPS = ['Надходження', 'Підтвердження', 'Зарахування', 'Зараховано']
+
+// Відстеження «Я оплатив» у браузері гравця: персонаж, коли натиснуто, і платежі, які вже були завершені
+// на той момент (їх не показуємо як новий платіж). Без годинника сервера: новий платіж — будь-який інший.
+export interface DonateTrack {
+    role_id: number
+    game_id: number
+    role_name: string
+    account: string
+    code: string
+    since: number // Date.now() у момент «Я оплатив»
+    baseline: number[] // id зарахованих і відхилених платежів персонажа на той момент
 }
 
 export type DonateAdminStatus = 'pending' | 'credited' | 'unmatched' | 'failed' | 'rejected'
@@ -112,6 +148,10 @@ export const formatGold = (value: string | null) => {
     const silver = cents % 100
     return silver ? `${gold},${String(silver).padStart(2, '0')}` : String(gold)
 }
+
+// "100.00" -> "100", "10.50" -> "10,50": сума платежу в гривнях
+export const formatUah = (value: string | null | undefined) =>
+    value == null ? '—' : value.replace(/\.00$/, '').replace('.', ',')
 
 // "3.33" -> "3,33 голди", "1.00" -> "1 голда", "5.00" -> "5 голд" (дробові числа — завжди «голди»)
 export const formatGoldWord = (value: string | null) => {

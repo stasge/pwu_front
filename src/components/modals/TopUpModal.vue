@@ -11,9 +11,16 @@ import {
     DONATE_PURPOSE_PREFIX,
     DONATE_REQUISITES,
     DONATE_STATUS_LABELS,
+    DONATE_TRACK_LABELS,
+    DONATE_TRACK_STEP,
+    DONATE_TRACK_STEPS,
     formatGoldWord,
+    formatUah,
     type DonateInfo,
+    type DonatePayment,
     type DonateRoleCode,
+    type DonateTrack,
+    type DonateTrackStatus,
 } from '@/models/donate';
 import goldIcon from '@/assets/images/clan-bonus/3-gold.svg';
 
@@ -139,17 +146,134 @@ const back = () => {
     else if (view.value === 'roles') view.value = 'accounts'
 }
 
-const showDia = () => {
+// ---------- «Я оплатив»: статус платежу персонажа, поки гравець чекає на голду ----------
+// Зберігається в браузері (localStorage): після перезавантаження сторінки статус видно далі.
+// Платіж персонажа вважається новим, якщо його не було серед завершених (зарахованих/відхилених)
+// у момент натискання — так враховується й платіж, зроблений до натискання кнопки.
+const TRACK_KEY = 'valor-donate-track'
+const TRACK_TTL = 48 * 3600 * 1000
+const POLL_MS = 20000
+const LATE_MS = 30 * 60 * 1000 // після цього «ще не надійшов» підказує перевірити код і написати в підтримку
+
+const tracks = ref<DonateTrack[]>([])
+const now = ref(Date.now())
+let pollTimer: ReturnType<typeof setInterval> | null = null
+
+const loadTracks = () => {
+    try {
+        const list = JSON.parse(localStorage.getItem(TRACK_KEY) ?? '[]') as DonateTrack[]
+        tracks.value = Array.isArray(list) ? list.filter(t => t && Date.now() - t.since < TRACK_TTL) : []
+    } catch {
+        tracks.value = []
+    }
+}
+
+const saveTracks = () => {
+    try {
+        localStorage.setItem(TRACK_KEY, JSON.stringify(tracks.value))
+    } catch {
+        // без localStorage статус працює, доки відкрита сторінка
+    }
+}
+
+const trackPayment = (t: DonateTrack): DonatePayment | null =>
+    info.value?.payments.find(p => p.role_id === t.role_id && !t.baseline.includes(p.id)) ?? null
+
+const trackStatus = (t: DonateTrack): DonateTrackStatus => trackPayment(t)?.status ?? 'waiting'
+
+const isFinal = (t: DonateTrack) => ['credited', 'rejected'].includes(trackStatus(t))
+
+const trackHint = (t: DonateTrack) => {
+    const p = trackPayment(t)
+    switch (trackStatus(t)) {
+        case 'waiting':
+            return now.value - t.since > LATE_MS
+                ? `Платіж досі не надійшов. Перевірте, що в призначенні був код ${t.code}. Якщо коду не було, платіж перевірить адміністратор — напишіть у підтримку з квитанцією.`
+                : 'Банк зазвичай передає платіж до 10 хвилин. Статус оновлюється сам.'
+        case 'bank':
+            return `${formatUah(p?.amount)} грн — банк ще проводить платіж. Голду буде зараховано одразу після цього.`
+        case 'review':
+            return `${formatUah(p?.amount)} грн — платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
+        case 'pending':
+            return `${formatUah(p?.amount)} грн — голда надходить на акаунт ${t.account}, зазвичай за хвилину.`
+        case 'credited':
+            return `${formatUah(p?.amount)} грн → ${formatGoldWord(p?.gold ?? null)}${p?.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${t.account}. Дякуємо за підтримку!`
+        default:
+            return 'Напишіть у підтримку, додавши квитанцію про оплату.'
+    }
+}
+
+const currentTrack = computed(() => roleCode.value ? tracks.value.find(t => t.role_id === roleCode.value?.role_id) ?? null : null)
+
+// картки статусу: на першому екрані — усі, на екрані оплати — лише цього персонажа
+const visibleTracks = computed(() => {
+    if (view.value === 'accounts') return tracks.value
+    if (view.value === 'pay' && currentTrack.value) return [currentTrack.value]
+    return []
+})
+
+const stopPolling = () => {
+    if (pollTimer) clearInterval(pollTimer)
+    pollTimer = null
+}
+
+const restartPolling = () => {
+    stopPolling()
+    if (!showed.value || !tracks.value.some(t => !isFinal(t))) return
+    pollTimer = setInterval(async () => {
+        now.value = Date.now()
+        await loadInfo()
+        if (!tracks.value.some(t => !isFinal(t))) stopPolling()
+    }, POLL_MS)
+}
+
+const startTrack = async () => {
+    if (!roleCode.value || !account.value) return
+    await loadInfo()
+    const role = roleCode.value
+    const baseline = (info.value?.payments ?? [])
+        .filter(p => p.role_id === role.role_id && (p.status === 'credited' || p.status === 'rejected'))
+        .map(p => p.id)
+    tracks.value = [
+        ...tracks.value.filter(t => t.role_id !== role.role_id),
+        {
+            role_id: role.role_id,
+            game_id: role.game_id,
+            role_name: role.role_name,
+            account: account.value.username,
+            code: role.code,
+            since: Date.now(),
+            baseline,
+        },
+    ]
+    now.value = Date.now()
+    saveTracks()
+    restartPolling()
+}
+
+const stopTrack = (t: DonateTrack) => {
+    tracks.value = tracks.value.filter(x => x.role_id !== t.role_id)
+    saveTracks()
+    restartPolling()
+}
+
+const showDia = async () => {
     view.value = 'accounts'
     account.value = null
     roles.value = []
     roleCode.value = null
     error.value = ''
     showed.value = true
-    loadInfo()
+    loadTracks()
+    now.value = Date.now()
+    await loadInfo()
+    restartPolling()
 }
 
-const close = () => { showed.value = false }
+const close = () => {
+    showed.value = false
+    stopPolling()
+}
 
 const copy = (text: string) => {
     navigator.clipboard.writeText(text)
@@ -166,7 +290,10 @@ watch(showed, value => {
     else document.removeEventListener('keydown', onKeydown)
 })
 
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', onKeydown)
+    stopPolling()
+})
 
 const formatTime = (value: string | null) => {
     if (!value) return '—'
@@ -211,6 +338,32 @@ defineExpose({ showDia })
 
                     <div class="tu__body">
                         <p v-if="error" class="tu__state tu__state--error">{{ error }}</p>
+
+                        <!-- Статус платежу після «Я оплатив» -->
+                        <section v-for="t in visibleTracks" :key="t.role_id" class="tu-track" :class="`tu-track--${trackStatus(t)}`" aria-live="polite">
+                            <div class="tu-track__head">
+                                <span class="tu-track__who">{{ t.role_name }} · {{ t.account }}</span>
+                                <button type="button" class="tu-track__close" :title="isFinal(t) ? 'Прибрати' : 'Не стежити за цим платежем'" @click="stopTrack(t)">
+                                    <i class="pi pi-times"></i>
+                                </button>
+                            </div>
+                            <p class="tu-track__status">
+                                <i v-if="!isFinal(t)" class="pi pi-spin pi-spinner"></i>
+                                <i v-else-if="trackStatus(t) === 'credited'" class="pi pi-check-circle"></i>
+                                <i v-else class="pi pi-times-circle"></i>
+                                {{ DONATE_TRACK_LABELS[trackStatus(t)] }}
+                            </p>
+                            <ol class="tu-track__steps">
+                                <li v-for="(step, i) in DONATE_TRACK_STEPS" :key="step" :class="{
+                                    'is-done': i < DONATE_TRACK_STEP[trackStatus(t)] || trackStatus(t) === 'credited',
+                                    'is-current': i === DONATE_TRACK_STEP[trackStatus(t)] && trackStatus(t) !== 'credited',
+                                }">
+                                    <span class="tu-track__dot"></span>
+                                    <span class="tu-track__step">{{ step }}</span>
+                                </li>
+                            </ol>
+                            <p class="tu-track__hint">{{ trackHint(t) }}</p>
+                        </section>
 
                         <!-- 1. Ігровий акаунт -->
                         <template v-if="view === 'accounts'">
@@ -308,6 +461,10 @@ defineExpose({ showDia })
                                 </p>
                             </section>
 
+                            <button v-if="!currentTrack" type="button" class="tu__paid" @click="startTrack">
+                                <i class="pi pi-check"></i> Я оплатив — стежити за статусом
+                            </button>
+
                             <div class="tu__support">
                                 <i class="pi pi-question-circle"></i>
                                 <div>
@@ -327,12 +484,13 @@ defineExpose({ showDia })
                                         <i class="pi" :class="{
                                             'pi-check': p.status === 'credited',
                                             'pi-clock': p.status === 'pending',
+                                            'pi-hourglass': p.status === 'bank',
                                             'pi-eye': p.status === 'review',
                                             'pi-times': p.status === 'rejected',
                                         }"></i>
                                     </span>
                                     <div class="tu-pay__body">
-                                        <span class="tu-pay__amount">{{ p.amount }} грн<template v-if="p.role_name"> · {{ p.role_name }}</template></span>
+                                        <span class="tu-pay__amount">{{ formatUah(p.amount) }} грн<template v-if="p.role_name"> · {{ p.role_name }}</template></span>
                                         <span class="tu-pay__meta">
                                             {{ formatTime(p.time) }} · {{ DONATE_STATUS_LABELS[p.status] ?? p.status }}<template v-if="p.faction_name"> · клан {{ p.faction_name }}</template>
                                         </span>
@@ -969,6 +1127,165 @@ defineExpose({ showDia })
     }
 }
 
+.tu__paid {
+    align-self: stretch;
+    padding: 12px 16px;
+    border-radius: 5px;
+    border: 1px solid rgba(251, 210, 152, 0.6);
+    background: linear-gradient(180deg, rgba(251, 210, 152, 0.22) 0%, rgba(251, 210, 152, 0.1) 100%);
+    color: #fbd298;
+    font-family: "Candara", sans-serif;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+        background: rgba(251, 210, 152, 0.28);
+        border-color: #fbd298;
+    }
+}
+
+.tu-track {
+    --accent: #fbd298;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent) 0%, color-mix(in srgb, var(--accent) 3%, transparent) 100%);
+    font-family: "Candara", sans-serif;
+    font-variant-numeric: lining-nums;
+
+    &--bank,
+    &--review { --accent: #ffb74d; }
+    &--pending { --accent: #ffdc50; }
+    &--credited { --accent: #AEE961; }
+    &--rejected { --accent: #ff8a8a; }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    &__who {
+        font-size: 13px;
+        color: rgba(248, 248, 248, 0.6);
+        overflow-wrap: anywhere;
+    }
+
+    &__close {
+        flex-shrink: 0;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid rgba(250, 250, 250, 0.12);
+        background: rgba(0, 0, 0, 0.3);
+        color: rgba(248, 248, 248, 0.6);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        i { font-size: 10px; }
+        &:hover { color: #f8f8f8; }
+    }
+
+    &__status {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        line-height: 1.3;
+        color: var(--accent);
+
+        i { font-size: 17px; }
+    }
+
+    &__steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+
+        li {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            text-align: center;
+
+            // лінія до попереднього етапу
+            &:not(:first-child)::before {
+                content: '';
+                position: absolute;
+                top: 5px;
+                right: 50%;
+                width: 100%;
+                height: 2px;
+                background: rgba(248, 248, 248, 0.12);
+            }
+
+            &.is-done::before,
+            &.is-current::before { background: var(--accent); }
+        }
+    }
+
+    &__dot {
+        position: relative;
+        z-index: 1;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #222;
+        border: 2px solid rgba(248, 248, 248, 0.25);
+
+        .is-done & {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .is-current & {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+        }
+    }
+
+    &__step {
+        font-size: 12px;
+        color: rgba(248, 248, 248, 0.45);
+
+        .is-done &,
+        .is-current & { color: rgba(248, 248, 248, 0.85); }
+
+        // на вузькому екрані чотири підписи не вміщаються: лишаємо підпис поточного етапу
+        @media (max-width: 480px) {
+            display: none;
+            white-space: nowrap;
+
+            .is-current & { display: block; }
+        }
+    }
+
+    &__hint {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: rgba(248, 248, 248, 0.8);
+    }
+}
+
 .tu-pay {
     --accent: #fbd298;
 
@@ -982,6 +1299,7 @@ defineExpose({ showDia })
 
     &--credited { --accent: #AEE961; background: rgba(174, 233, 97, 0.05); }
     &--pending { --accent: #ffdc50; }
+    &--bank,
     &--review { --accent: #ffb74d; }
     &--rejected { --accent: #ff8a8a; opacity: 0.7; }
 
