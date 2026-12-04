@@ -17,9 +17,8 @@ import {
     formatUah,
     type DonateInfo,
     type DonatePayment,
+    type DonatePublicStatus,
     type DonateRoleCode,
-    type DonateTrack,
-    type DonateTrackStatus,
 } from '@/models/donate';
 import goldIcon from '@/assets/images/clan-bonus/3-gold.svg';
 
@@ -151,46 +150,15 @@ const back = () => {
     else if (view.value === 'roles') view.value = 'accounts'
 }
 
-// ---------- «Я оплатив»: статус платежу персонажа, поки гравець чекає на голду ----------
-// Зберігається в браузері (localStorage): після перезавантаження сторінки статус видно далі.
-// Платіж персонажа вважається новим, якщо його не було серед завершених (зарахованих/відхилених)
-// у момент натискання — так враховується й платіж, зроблений до натискання кнопки.
-const TRACK_KEY = 'valor-donate-track'
-const TRACK_TTL = 48 * 3600 * 1000
+// ---------- Історія: статус кожного платежу, фільтри, картка платежу ----------
 const POLL_MS = 20000
-const LATE_MS = 30 * 60 * 1000 // після цього «ще не надійшов» підказує перевірити код і написати в підтримку
 
-const tracks = ref<DonateTrack[]>([])
-const now = ref(Date.now())
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
-const loadTracks = () => {
-    try {
-        const list = JSON.parse(localStorage.getItem(TRACK_KEY) ?? '[]') as DonateTrack[]
-        tracks.value = Array.isArray(list) ? list.filter(t => t && Date.now() - t.since < TRACK_TTL) : []
-    } catch {
-        tracks.value = []
-    }
-}
-
-const saveTracks = () => {
-    try {
-        localStorage.setItem(TRACK_KEY, JSON.stringify(tracks.value))
-    } catch {
-        // без localStorage статус працює, доки відкрита сторінка
-    }
-}
-
-const trackPayment = (t: DonateTrack): DonatePayment | null =>
-    info.value?.payments.find(p => p.role_id === t.role_id && !t.baseline.includes(p.id)) ?? null
-
-// ---------- Записи історії: платежі й очікувані після «Я оплатив» ----------
-// Запис — або платіж з бази/банку, або «Я оплатив», для якого платіж ще не надійшов (waiting).
 interface Entry {
     key: string
-    status: DonateTrackStatus
-    payment: DonatePayment | null
-    track: DonateTrack | null
+    status: DonatePublicStatus
+    payment: DonatePayment
     roleName: string
     account: string
 }
@@ -204,46 +172,32 @@ const FILTERS: { id: Filter, label: string }[] = [
     { id: 'rejected', label: 'Відхилені' },
 ]
 
-const ACTIVE: DonateTrackStatus[] = ['waiting', 'bank', 'review', 'pending']
+const ACTIVE: DonatePublicStatus[] = ['bank', 'review', 'pending']
 
 const filter = ref<Filter>('all')
 
 const accountName = (gameId: number | null) => accounts.value.find(a => a.id_game === gameId)?.username ?? ''
 
-const entries = computed<Entry[]>(() => {
-    const payments = info.value?.payments ?? []
-    const waiting: Entry[] = tracks.value
-        .filter(t => !trackPayment(t))
-        .map(t => ({ key: `t${t.role_id}`, status: 'waiting', payment: null, track: t, roleName: t.role_name, account: t.account }))
-    const paid: Entry[] = payments.map(p => ({
-        key: `p${p.id}`,
-        status: p.status,
-        payment: p,
-        track: tracks.value.find(t => trackPayment(t)?.id === p.id) ?? null,
-        roleName: p.role_name ?? '',
-        account: accountName(p.game_id),
-    }))
-    return [...waiting, ...paid]
-})
+const entries = computed<Entry[]>(() => (info.value?.payments ?? []).map(p => ({
+    key: `p${p.id}`,
+    status: p.status,
+    payment: p,
+    roleName: p.role_name ?? '',
+    account: accountName(p.game_id),
+})))
 
 const isActive = (e: Entry) => ACTIVE.includes(e.status)
 
-const filterCount = (f: Filter) => entries.value.filter(e => f === 'all'
-    || (f === 'active' ? isActive(e) : e.status === f)).length
+const matches = (e: Entry, f: Filter) => f === 'all' || (f === 'active' ? isActive(e) : e.status === f)
 
-const filteredEntries = computed(() => entries.value.filter(e => filter.value === 'all'
-    || (filter.value === 'active' ? isActive(e) : e.status === filter.value)))
+const filterCount = (f: Filter) => entries.value.filter(e => matches(e, f)).length
 
-const entryOfTrack = (t: DonateTrack) => entries.value.find(e => e.track?.role_id === t.role_id) ?? null
+const filteredEntries = computed(() => entries.value.filter(e => matches(e, filter.value)))
 
 const entryHint = (e: Entry) => {
     const p = e.payment
-    const sum = `${formatUah(p?.amount)} грн`
+    const sum = `${formatUah(p.amount)} грн`
     switch (e.status) {
-        case 'waiting':
-            return e.track && now.value - e.track.since > LATE_MS
-                ? `Платіж досі не надійшов. Перевірте, що в призначенні був код ${e.track.code}. Якщо коду не було, платіж перевірить адміністратор — напишіть у підтримку з квитанцією.`
-                : 'Банк зазвичай передає платіж до 10 хвилин. Статус оновлюється сам.'
         case 'bank':
             return `${sum} — банк ще проводить платіж. Голду буде зараховано одразу після цього.`
         case 'review':
@@ -251,47 +205,22 @@ const entryHint = (e: Entry) => {
         case 'pending':
             return `${sum} — голда надходить на акаунт ${e.account}, зазвичай за хвилину.`
         case 'credited':
-            return `${sum} → ${formatGoldWord(p?.gold ?? null)}${p?.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${e.account}. Дякуємо за підтримку!`
+            return `${sum} → ${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${e.account}. Дякуємо за підтримку!`
         default:
             return 'Напишіть у підтримку, додавши квитанцію про оплату.'
     }
 }
 
-const currentTrack = computed(() => roleCode.value ? tracks.value.find(t => t.role_id === roleCode.value?.role_id) ?? null : null)
-
-// картки статусу: на першому екрані — усі «Я оплатив», на екрані оплати — лише цього персонажа
-const visibleEntries = computed<Entry[]>(() => {
-    const list = view.value === 'accounts' ? tracks.value
-        : view.value === 'pay' && currentTrack.value ? [currentTrack.value] : []
-    return list.map(entryOfTrack).filter((e): e is Entry => !!e)
-})
-
-// ---------- Картка одного платежу ----------
 // Платіж, який банк ще проводить, має тимчасовий id: після проведення шукаємо його за персонажем і сумою.
-const selected = ref<{ key: string, roleId: number | null, amount: string | null } | null>(null)
+const selected = ref<{ key: string, roleId: number | null, amount: string } | null>(null)
 
 const selectedEntry = computed<Entry | null>(() => {
     const s = selected.value
     if (!s) return null
     return entries.value.find(e => e.key === s.key)
-        ?? entries.value.find(e => e.payment && e.payment.role_id === s.roleId && e.payment.amount === s.amount)
-        ?? entries.value.find(e => e.track?.role_id === s.roleId)
+        ?? entries.value.find(e => e.payment.role_id === s.roleId && e.payment.amount === s.amount)
         ?? null
 })
-
-// картка статусу вгорі: на екрані платежу — цей платіж, інакше — «Я оплатив»
-const cardEntries = computed<Entry[]>(() => {
-    if (view.value === 'payment') return selectedEntry.value ? [selectedEntry.value] : []
-    return visibleEntries.value
-})
-
-// "14:05" сьогодні, інакше "04.12 14:05"
-const formatClock = (ms: number) => {
-    const d = new Date(ms)
-    const two = (n: number) => String(n).padStart(2, '0')
-    const time = `${two(d.getHours())}:${two(d.getMinutes())}`
-    return d.toDateString() === new Date().toDateString() ? time : `${two(d.getDate())}.${two(d.getMonth() + 1)} ${time}`
-}
 
 const detailRows = computed(() => {
     const e = selectedEntry.value
@@ -299,26 +228,18 @@ const detailRows = computed(() => {
     const p = e.payment
     const rows: { label: string, value: string }[] = [
         { label: 'Статус', value: DONATE_TRACK_LABELS[e.status] },
-        { label: 'Дата платежу', value: p ? formatTime(p.time) : 'Платіж ще не надійшов' },
+        { label: 'Дата платежу', value: formatTime(p.time) },
+        { label: 'Сума', value: `${formatUah(p.amount)} грн` },
     ]
-    if (p) rows.push({ label: 'Сума', value: `${formatUah(p.amount)} грн` })
     if (e.roleName) rows.push({ label: 'Персонаж', value: e.roleName })
     if (e.account) rows.push({ label: 'Ігровий акаунт', value: e.account })
-    if (p?.faction_name) rows.push({ label: 'Клан (для кешбеку)', value: p.faction_name })
-    if (p?.gold) rows.push({ label: 'Зараховано', value: `${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''}` })
-    if (e.track) {
-        rows.push({ label: 'Код у призначенні', value: e.track.code })
-        rows.push({ label: '«Я оплатив» натиснуто', value: formatClock(e.track.since) })
-    }
+    if (p.faction_name) rows.push({ label: 'Клан (для кешбеку)', value: p.faction_name })
+    if (p.gold) rows.push({ label: 'Зараховано', value: `${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''}` })
     return rows
 })
 
 const openEntry = (e: Entry) => {
-    selected.value = {
-        key: e.key,
-        roleId: e.payment?.role_id ?? e.track?.role_id ?? null,
-        amount: e.payment?.amount ?? null,
-    }
+    selected.value = { key: e.key, roleId: e.payment.role_id, amount: e.payment.amount }
     view.value = 'payment'
 }
 
@@ -333,43 +254,10 @@ const hasActive = computed(() => entries.value.some(isActive))
 const restartPolling = () => {
     stopPolling()
     if (!showed.value || !hasActive.value) return
-    pollTimer = setInterval(async () => {
-        now.value = Date.now()
-        await loadInfo()
-    }, POLL_MS)
+    pollTimer = setInterval(loadInfo, POLL_MS)
 }
 
 watch(hasActive, () => restartPolling())
-
-const startTrack = async () => {
-    if (!roleCode.value || !account.value) return
-    await loadInfo()
-    const role = roleCode.value
-    const baseline = (info.value?.payments ?? [])
-        .filter(p => p.role_id === role.role_id && (p.status === 'credited' || p.status === 'rejected'))
-        .map(p => p.id)
-    tracks.value = [
-        ...tracks.value.filter(t => t.role_id !== role.role_id),
-        {
-            role_id: role.role_id,
-            game_id: role.game_id,
-            role_name: role.role_name,
-            account: account.value.username,
-            code: role.code,
-            since: Date.now(),
-            baseline,
-        },
-    ]
-    now.value = Date.now()
-    saveTracks()
-    restartPolling()
-}
-
-const stopTrack = (t: DonateTrack) => {
-    tracks.value = tracks.value.filter(x => x.role_id !== t.role_id)
-    saveTracks()
-    restartPolling()
-}
 
 const showDia = async () => {
     view.value = 'accounts'
@@ -378,8 +266,6 @@ const showDia = async () => {
     roleCode.value = null
     error.value = ''
     showed.value = true
-    loadTracks()
-    now.value = Date.now()
     await loadInfo()
     restartPolling()
 }
@@ -453,33 +339,27 @@ defineExpose({ showDia })
                     <div class="tu__body">
                         <p v-if="error" class="tu__state tu__state--error">{{ error }}</p>
 
-                        <!-- Статус платежу: після «Я оплатив» і на картці платежу з історії -->
-                        <section v-for="e in cardEntries" :key="e.key" class="tu-track" :class="`tu-track--${e.status}`" aria-live="polite">
+                        <!-- Картка платежу: етапи -->
+                        <section v-if="view === 'payment' && selectedEntry" class="tu-track" :class="`tu-track--${selectedEntry.status}`" aria-live="polite">
                             <div class="tu-track__head">
-                                <span class="tu-track__who">{{ [e.roleName, e.account].filter(Boolean).join(' · ') }}</span>
-                                <button v-if="view !== 'payment'" type="button" class="tu-track__more" @click="openEntry(e)">
-                                    Детальніше <i class="pi pi-angle-right"></i>
-                                </button>
-                                <button v-if="e.track" type="button" class="tu-track__close" :title="isActive(e) ? 'Не стежити за цим платежем' : 'Прибрати'" @click="stopTrack(e.track)">
-                                    <i class="pi pi-times"></i>
-                                </button>
+                                <span class="tu-track__who">{{ [selectedEntry.roleName, selectedEntry.account].filter(Boolean).join(' · ') }}</span>
                             </div>
                             <p class="tu-track__status">
-                                <i v-if="isActive(e)" class="pi pi-spin pi-spinner"></i>
-                                <i v-else-if="e.status === 'credited'" class="pi pi-check-circle"></i>
+                                <i v-if="isActive(selectedEntry)" class="pi pi-spin pi-spinner"></i>
+                                <i v-else-if="selectedEntry.status === 'credited'" class="pi pi-check-circle"></i>
                                 <i v-else class="pi pi-times-circle"></i>
-                                {{ DONATE_TRACK_LABELS[e.status] }}
+                                {{ DONATE_TRACK_LABELS[selectedEntry.status] }}
                             </p>
                             <ol class="tu-track__steps">
                                 <li v-for="(step, i) in DONATE_TRACK_STEPS" :key="step" :class="{
-                                    'is-done': i < DONATE_TRACK_STEP[e.status] || e.status === 'credited',
-                                    'is-current': i === DONATE_TRACK_STEP[e.status] && e.status !== 'credited',
+                                    'is-done': i < DONATE_TRACK_STEP[selectedEntry.status] || selectedEntry.status === 'credited',
+                                    'is-current': i === DONATE_TRACK_STEP[selectedEntry.status] && selectedEntry.status !== 'credited',
                                 }">
                                     <span class="tu-track__dot"></span>
                                     <span class="tu-track__step">{{ step }}</span>
                                 </li>
                             </ol>
-                            <p class="tu-track__hint">{{ entryHint(e) }}</p>
+                            <p class="tu-track__hint">{{ entryHint(selectedEntry) }}</p>
                         </section>
 
                         <!-- 1. Ігровий акаунт -->
@@ -578,10 +458,6 @@ defineExpose({ showDia })
                                 </p>
                             </section>
 
-                            <button v-if="!currentTrack" type="button" class="tu__paid" @click="startTrack">
-                                <i class="pi pi-check"></i> Я оплатив — стежити за статусом
-                            </button>
-
                             <div class="tu__support">
                                 <i class="pi pi-question-circle"></i>
                                 <div>
@@ -609,7 +485,7 @@ defineExpose({ showDia })
                                             <span class="tu-pay__icon">
                                                 <i class="pi" :class="{
                                                     'pi-check': e.status === 'credited',
-                                                    'pi-clock': e.status === 'pending' || e.status === 'waiting',
+                                                    'pi-clock': e.status === 'pending',
                                                     'pi-hourglass': e.status === 'bank',
                                                     'pi-eye': e.status === 'review',
                                                     'pi-times': e.status === 'rejected',
@@ -617,17 +493,14 @@ defineExpose({ showDia })
                                             </span>
                                             <span class="tu-pay__body">
                                                 <span class="tu-pay__amount">
-                                                    <template v-if="e.payment">{{ formatUah(e.payment.amount) }} грн</template>
-                                                    <template v-else>Очікується платіж</template>
+                                                    {{ formatUah(e.payment.amount) }} грн
                                                     <template v-if="e.roleName"> · {{ e.roleName }}</template>
                                                 </span>
                                                 <span class="tu-pay__meta">
-                                                    <template v-if="e.payment">{{ formatTime(e.payment.time) }}</template>
-                                                    <template v-else-if="e.track">з {{ formatClock(e.track.since) }}</template>
-                                                    · <span class="tu-pay__status">{{ DONATE_TRACK_LABELS[e.status] }}</span>
+                                                    {{ formatTime(e.payment.time) }} · <span class="tu-pay__status">{{ DONATE_TRACK_LABELS[e.status] }}</span>
                                                 </span>
                                             </span>
-                                            <span v-if="e.payment?.gold" class="tu-pay__gold">
+                                            <span v-if="e.payment.gold" class="tu-pay__gold">
                                                 <span>{{ formatGoldWord(e.payment.gold) }}</span>
                                                 <small v-if="e.payment.bonus_percent">бонус {{ e.payment.bonus_percent }}%</small>
                                             </span>
@@ -1275,28 +1148,6 @@ defineExpose({ showDia })
     }
 }
 
-.tu__paid {
-    align-self: stretch;
-    padding: 12px 16px;
-    border-radius: 5px;
-    border: 1px solid rgba(251, 210, 152, 0.6);
-    background: linear-gradient(180deg, rgba(251, 210, 152, 0.22) 0%, rgba(251, 210, 152, 0.1) 100%);
-    color: #fbd298;
-    font-family: "Candara", sans-serif;
-    font-size: 16px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    transition: background 0.2s ease, border-color 0.2s ease;
-
-    &:hover {
-        background: rgba(251, 210, 152, 0.28);
-        border-color: #fbd298;
-    }
-}
-
 .tu-track {
     --accent: #fbd298;
 
@@ -1328,41 +1179,6 @@ defineExpose({ showDia })
         font-size: 13px;
         color: rgba(248, 248, 248, 0.6);
         overflow-wrap: anywhere;
-    }
-
-    &__more {
-        margin-left: auto;
-        padding: 2px 8px;
-        border: none;
-        border-radius: 10px;
-        background: transparent;
-        color: rgba(248, 248, 248, 0.7);
-        font-family: "Candara", sans-serif;
-        font-size: 13px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-
-        i { font-size: 11px; }
-        &:hover { color: #fbd298; }
-    }
-
-    &__close {
-        flex-shrink: 0;
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        border: 1px solid rgba(250, 250, 250, 0.12);
-        background: rgba(0, 0, 0, 0.3);
-        color: rgba(248, 248, 248, 0.6);
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        i { font-size: 10px; }
-        &:hover { color: #f8f8f8; }
     }
 
     &__status {
@@ -1513,8 +1329,6 @@ defineExpose({ showDia })
     transition: background 0.2s ease;
 
     &:hover { background: rgba(251, 210, 152, 0.08); }
-
-    &--waiting { --accent: rgba(248, 248, 248, 0.45); }
 
     &__status { color: var(--accent); }
 

@@ -39,18 +39,13 @@ export const DONATE_STATUS_LABELS: Record<DonatePublicStatus, string> = {
     rejected: 'Відхилено',
 }
 
-// Стан платежу, за яким стежить гравець після «Я оплатив»: waiting — платіж ще не надійшов
-export type DonateTrackStatus = 'waiting' | DonatePublicStatus
-
-export const DONATE_TRACK_LABELS: Record<DonateTrackStatus, string> = {
-    waiting: 'Платіж ще не надійшов',
+// Картка платежу в історії: назва стану й етап (надходження → підтвердження → зарахування → зараховано)
+export const DONATE_TRACK_LABELS: Record<DonatePublicStatus, string> = {
     ...DONATE_STATUS_LABELS,
     rejected: 'Платіж відхилено',
 }
 
-// Етапи на картці: надходження → підтвердження → зарахування → зараховано
-export const DONATE_TRACK_STEP: Record<DonateTrackStatus, number> = {
-    waiting: 0,
+export const DONATE_TRACK_STEP: Record<DonatePublicStatus, number> = {
     bank: 1,
     review: 1,
     pending: 2,
@@ -59,18 +54,6 @@ export const DONATE_TRACK_STEP: Record<DonateTrackStatus, number> = {
 }
 
 export const DONATE_TRACK_STEPS = ['Надходження', 'Підтвердження', 'Зарахування', 'Зараховано']
-
-// Відстеження «Я оплатив» у браузері гравця: персонаж, коли натиснуто, і платежі, які вже були завершені
-// на той момент (їх не показуємо як новий платіж). Без годинника сервера: новий платіж — будь-який інший.
-export interface DonateTrack {
-    role_id: number
-    game_id: number
-    role_name: string
-    account: string
-    code: string
-    since: number // Date.now() у момент «Я оплатив»
-    baseline: number[] // id зарахованих і відхилених платежів персонажа на той момент
-}
 
 export type DonateAdminStatus = 'pending' | 'credited' | 'unmatched' | 'failed' | 'rejected'
 
