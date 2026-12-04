@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { fetchPost } from '@/utils/fetchApi'
-import { formatGoldWord } from '@/models/donate'
+import { formatGold } from '@/models/donate'
 
 interface GameBalance {
     game_id: number
@@ -33,10 +33,10 @@ export function useGameBalances() {
         }
     }
 
-    /** «9 220,68 голди», «…» поки вантажиться, «—» якщо гра не відповіла. */
+    /** «9220,68 гол.», «…» поки вантажиться, «—» якщо гра не відповіла. */
     const balanceText = (gameId: number) => {
         const gold = balances.value.get(gameId)
-        if (gold != null) return formatGoldWord(gold)
+        if (gold != null) return `${formatGold(gold)} гол.`
         return loaded.value ? '—' : '…'
     }
 
