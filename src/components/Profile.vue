@@ -19,6 +19,7 @@ import AllRefersModal from './modals/AllRefersModal.vue';
 import ProfileActivity from './ProfileActivity.vue';
 import TopUpModal from './modals/TopUpModal.vue';
 import { formatGold, useGoldTotals } from '@/composables/useGoldTotals';
+import { useGameBalances } from '@/composables/useGameBalances';
 import { usePollsStore } from '@/stores/pollsStore';
 import { ukPlural } from '@/utils/dateUtils';
 
@@ -140,8 +141,11 @@ const show = () => {
 
 const { data: goldTotals, loading: goldLoading, error: goldError, load: loadGoldTotals } = useGoldTotals()
 
+const { load: loadBalances, balanceText } = useGameBalances()
+
 onMounted(() => {
     loadGoldTotals()
+    loadBalances()
     pollsStore.loadUnreadCount()
 })
 
@@ -149,7 +153,10 @@ onMounted(() => {
 watch(
     () => (userStore.user?.game_user ?? []).map(acc => `${acc.id_game}:${acc.is_deleted}`).join(','),
     (value, oldValue) => {
-        if (value !== oldValue) loadGoldTotals()
+        if (value !== oldValue) {
+            loadGoldTotals()
+            loadBalances()
+        }
     }
 )
 </script>
@@ -351,6 +358,7 @@ watch(
                     <div class="game-acc__header">
                         <p>№</p>
                         <p>Логін</p>
+                        <p>Баланс</p>
                         <p>Дата створення</p>
                         <p>Дата видалення</p>
                         <p>Дія</p>
@@ -359,6 +367,7 @@ watch(
                         <div v-for="(user, index) of userStore.user.game_user" :key="user.id" class="game-acc__item" :style="{ background: index % 2 === 0 ? 'rgba(0, 0, 0, 0.4)' : 'transparent' }">
                             <p data-label="№">{{ index + 1 }}</p>
                             <p data-label="Логін:">{{ user.username }}</p>
+                            <p data-label="Баланс:" class="game-acc__balance">{{ balanceText(user.id_game) }}</p>
                             <p data-label="Дата створення:">{{ formatKyivDate(user.created_at) }}</p>
                             <p data-label="Час до видалення:">{{ user.deletion_date ? calculateTimeLeft(user.deletion_date) : '-' }}</p>
                             <div class="game-acc__actions flex gap-2">
@@ -1021,7 +1030,7 @@ watch(
 
     &__header {
         display: grid;
-        grid-template-columns: 5% 20% 20% 20% 30%;
+        grid-template-columns: 5% 17% 16% 16% 16% 30%;
         align-items: end;
 
         p {
@@ -1034,7 +1043,7 @@ watch(
     
     &__item {
         display: grid;
-        grid-template-columns: 5% 20% 20% 20% 30%;
+        grid-template-columns: 5% 17% 16% 16% 16% 30%;
         padding: 15px;
         background: transparent;
         border-radius: 10px;
@@ -1046,6 +1055,10 @@ watch(
             color: #fff;
             font-size: 14px;
         }
+    }
+
+    &__item p.game-acc__balance {
+        color: #fadfae;
     }
 
     &__actions {

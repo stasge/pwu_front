@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { useToast } from 'vue-toastification';
 import { useUserStore } from '@/stores/userStore';
 import { fetchPost } from '@/utils/fetchApi';
+import { useGameBalances } from '@/composables/useGameBalances';
 import { nbuQrLink } from '@/utils/nbuQr';
 import { formatKyivDate } from '@/utils/dateUtils';
 import type { GameUser } from '@/models/user';
@@ -91,6 +92,8 @@ watch(purpose, async value => {
         qrImage.value = ''
     }
 })
+
+const { load: loadBalances, balanceText } = useGameBalances()
 
 const loadInfo = async () => {
     try {
@@ -266,6 +269,7 @@ const showDia = async () => {
     roleCode.value = null
     error.value = ''
     showed.value = true
+    loadBalances()
     await loadInfo()
     restartPolling()
 }
@@ -370,6 +374,7 @@ defineExpose({ showDia })
                                     <button type="button" class="tu-item tu-item--pick" @click="chooseAccount(acc)">
                                         <div class="tu-item__body">
                                             <span class="tu-item__value tu-item__value--title">{{ acc.username }}</span>
+                                            <span class="tu-item__label">Баланс: <b class="tu-item__balance">{{ balanceText(acc.id_game) }}</b></span>
                                             <span class="tu-item__label">Створено {{ formatKyivDate(acc.created_at) }}</span>
                                         </div>
                                         <i class="pi pi-angle-right tu-item__arrow"></i>
@@ -1106,6 +1111,11 @@ defineExpose({ showDia })
         font-family: "Candara", sans-serif;
         font-size: 12px;
         color: rgba(248, 248, 248, 0.5);
+    }
+
+    &__balance {
+        font-weight: 700;
+        color: #fadfae;
     }
 
     &--pick {
