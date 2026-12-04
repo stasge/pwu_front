@@ -76,6 +76,7 @@ export interface DonateAdminPayment {
     faction_name: string | null
     note: string | null
     attempts: number
+    delivered_at: string | null // гра доставила голду на акаунт (рядок пішов з usecashnow)
     bank_key: string
 }
 

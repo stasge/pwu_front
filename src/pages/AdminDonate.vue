@@ -172,6 +172,7 @@ onMounted(() => {
                         <td>
                             <span class="donate-status" :class="`donate-status--${p.status}`">{{ DONATE_ADMIN_STATUS_LABELS[p.status] ?? p.status }}</span>
                             <div v-if="p.note" class="admin-donate__muted admin-donate__small">{{ p.note }}</div>
+                            <div v-if="p.status === 'credited' && !p.delivered_at" class="admin-donate__muted admin-donate__small">у черзі гри</div>
                             <div v-if="p.attempts > 1" class="admin-donate__muted admin-donate__small">спроб: {{ p.attempts }}</div>
                         </td>
                         <td class="admin-donate__nowrap">

@@ -203,7 +203,7 @@ const entryHint = (e: Entry) => {
         case 'review':
             return `${sum} — платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
         case 'pending':
-            return `${sum} — голда надходить на акаунт ${e.account}, зазвичай за хвилину.`
+            return `${sum} — голда надходить на акаунт ${e.account}, зазвичай до 10 хвилин.`
         case 'credited':
             return `${sum} → ${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${e.account}. Дякуємо за підтримку!`
         default:
