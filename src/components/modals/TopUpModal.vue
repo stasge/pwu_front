@@ -251,16 +251,19 @@ const stopPolling = () => {
     pollTimer = null
 }
 
-// поки вікно відкрите й є незавершені платежі — оновлюємо статуси
+// Поки вікно відкрите, оновлюємо дані, якщо є незавершені платежі (статуси) або відкрита історія чи картка
+// платежу: тоді новий платіж з'являється сам, щойно надійде на рахунок.
 const hasActive = computed(() => entries.value.some(isActive))
+
+const needPolling = computed(() => showed.value && (hasActive.value || view.value === 'history' || view.value === 'payment'))
 
 const restartPolling = () => {
     stopPolling()
-    if (!showed.value || !hasActive.value) return
+    if (!needPolling.value) return
     pollTimer = setInterval(loadInfo, POLL_MS)
 }
 
-watch(hasActive, () => restartPolling())
+watch(needPolling, () => restartPolling())
 
 const showDia = async () => {
     view.value = 'accounts'
