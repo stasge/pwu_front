@@ -507,9 +507,7 @@ defineExpose({ showDia })
                                             <span class="tu-pay__icon">
                                                 <i class="pi" :class="{
                                                     'pi-check': e.status === 'credited',
-                                                    'pi-clock': e.status === 'pending',
-                                                    'pi-hourglass': e.status === 'bank',
-                                                    'pi-eye': e.status === 'review',
+                                                    'pi-spinner pi-spin': isActive(e),
                                                     'pi-times': e.status === 'rejected',
                                                 }"></i>
                                             </span>
@@ -1391,6 +1389,7 @@ defineExpose({ showDia })
         justify-content: center;
 
         i { font-size: 10px; font-weight: 700; }
+        i.pi-spin { font-size: 12px; font-weight: 400; }
     }
 
     &--credited &__icon {
