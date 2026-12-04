@@ -11,6 +11,28 @@ interface GameBalance {
  * Поточний баланс голди ігрових акаунтів користувача (POST user/donate/balance).
  * Сервер читає його з гри й кешує ~30 с; голда, що ще в черзі гри, сюди не входить.
  */
+// Один запит на всю сторінку: профіль і вікно поповнення можуть попросити баланс одночасно,
+// а сервер на другий паралельний запит того самого гравця відповідає 429.
+let inflight: Promise<GameBalance[]> | null = null
+
+const requestBalances = (): Promise<GameBalance[]> => {
+    if (!inflight) {
+        inflight = (async () => {
+            for (let i = 0; ; i++) {
+                try {
+                    const res = await fetchPost('user/donate/balance', {})
+                    return (res?.data?.balances ?? []) as GameBalance[]
+                } catch (e: any) {
+                    // 429: цей гравець уже питає баланс з іншої вкладки — трохи чекаємо й повторюємо
+                    if (e?.response?.status !== 429 || i >= 4) throw e
+                    await new Promise(r => setTimeout(r, 700))
+                }
+            }
+        })().finally(() => { inflight = null })
+    }
+    return inflight
+}
+
 export function useGameBalances() {
     const balances = ref(new Map<number, string>())
     const loaded = ref(false)
@@ -20,9 +42,8 @@ export function useGameBalances() {
     const load = async () => {
         const seq = ++requestSeq
         try {
-            const res = await fetchPost('user/donate/balance', {})
+            const list = await requestBalances()
             if (seq !== requestSeq) return
-            const list: GameBalance[] = res?.data?.balances ?? []
             balances.value = new Map(list.map(b => [b.game_id, b.gold]))
             failed.value = false
         } catch {
