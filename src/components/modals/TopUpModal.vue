@@ -1321,13 +1321,20 @@ defineExpose({ showDia })
         gap: 6px;
         transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 
+        // Цифри Candara «старого стилю» (3, 4, 5, 7, 9 опускаються під рядок, lining-nums шрифт ігнорує),
+        // тому в лічильнику — системний шрифт з рівними цифрами, щоб вони стояли по центру
         span {
             min-width: 18px;
+            height: 16px;
             padding: 0 5px;
             border-radius: 9px;
-            font-size: 11px;
-            line-height: 16px;
-            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
             background: rgba(248, 248, 248, 0.1);
         }
 
