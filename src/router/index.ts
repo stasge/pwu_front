@@ -245,7 +245,7 @@ router.beforeEach(async (to, from) => {
   }
 
   if (to.meta.onlyAdmin && !userStore.isAdmin) {
-    toast.error("Пішов геть, ти не адмін");
+    toast.error("Немає доступу до цієї сторінки");
     return { name: "home" };
   }
 });

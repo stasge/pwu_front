@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import AdminNav from '@/components/admin/AdminNav.vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
 import { useConfirmRemoval } from '@/composables/useConfirmRemoval';
 import { fetchPost } from '@/utils/fetchApi';
@@ -75,6 +76,8 @@ onMounted(loadPolls)
 </script>
 <template>
     <div class="admin-polls">
+        <AdminNav />
+
         <div class="admin-polls__header">
             <h1 class="admin-polls__title">Керування опитуваннями</h1>
             <button class="fantasy-btn small admin-polls__create" @click="formRef?.showDia()">

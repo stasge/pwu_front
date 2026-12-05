@@ -6,6 +6,7 @@ import { donateExportCsv, downloadText, type DonateExportRow } from '@/utils/don
 import { useToast } from 'vue-toastification';
 import Modal from '@/components/base/modal.vue';
 import Pagination from '@/components/base/Pagination.vue';
+import AdminNav from '@/components/admin/AdminNav.vue';
 import {
     DONATE_ADMIN_STATUS_LABELS,
     formatGold,
@@ -138,6 +139,8 @@ onMounted(() => {
 </script>
 <template>
     <div class="admin-donate">
+        <AdminNav />
+
         <div class="admin-donate__header">
             <h1 class="admin-donate__title">Автоматичні донати</h1>
             <button class="fantasy-btn small thin" @click="load"><span>Оновити</span></button>
