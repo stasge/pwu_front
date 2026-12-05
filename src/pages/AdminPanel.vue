@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
-import { ref, onMounted } from 'vue';
+import { computed, ref, onMounted, watch } from 'vue';
 import { fetchPost } from '@/utils/fetchApi';
-import Paginator from 'primevue/paginator';
+import Pagination from '@/components/base/Pagination.vue';
 import type { User } from '@/models/user';
 import { useUserStore } from '@/stores/userStore';
 import { format } from 'date-fns';
@@ -13,99 +13,74 @@ const { wrapAsyncCall } = useAsyncCallWrapper();
 const users = ref<User[]>([]);
 const userStore = useUserStore();
 
-const page = ref(1);
-const limit = ref(10);
-const total = ref(0);
-const ifSearch = ref(false);
-
 const route = useRoute();
 const router = useRouter();
 
-const getUsers = async () => {
-    const { data: usersData } = await wrapAsyncCall(() =>
-        fetchPost('admin/getUsers', { page: page.value, limit: limit.value })
-    );
+const page = ref(Math.max(1, Number(route.query.page) || 1));
+const limit = ref(Math.min(100, Math.max(5, Number(route.query.limit) || 20)));
+const total = ref(0);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / limit.value)));
+
+const searchUsername = ref('');
+// застосований пошук: сторінки гортають його результати, доки фільтр не скинуто
+const activeSearch = ref('');
+
+const load = async () => {
+    const body = { page: page.value, limit: limit.value };
+    const resp = await wrapAsyncCall(() => activeSearch.value
+        ? fetchPost('admin/searchUsers', { ...body, username: activeSearch.value })
+        : fetchPost('admin/getUsers', body));
+    const usersData = resp?.data;
     if (usersData) {
         total.value = usersData.total;
         users.value = usersData.users;
     }
 };
 
-const searchUsername = ref('');
+const showFirstPage = () => {
+    if (page.value !== 1) page.value = 1; // watch(page) завантажить
+    else load();
+};
 
-const searchUsers = async () => {
-    if (searchUsername.value === '') {
-        return;
-    }
-    page.value = 1;
-    ifSearch.value = true;
-    const { data: usersData } = await wrapAsyncCall(() =>
-        fetchPost('admin/searchUsers', {
-            username: searchUsername.value,
-            page: page.value,
-            limit: limit.value
-        })
-    );
-    if (usersData) {
-        total.value = usersData.total;
-        users.value = usersData.users;
-    }
+const searchUsers = () => {
+    const term = searchUsername.value.trim();
+    if (!term) return;
+    activeSearch.value = term;
+    showFirstPage();
+};
+
+const reset = () => {
+    if (!searchUsername.value && !activeSearch.value) return;
+    searchUsername.value = '';
+    activeSearch.value = '';
+    showFirstPage();
 };
 
 const banUser = async (userId: number) => {
     await wrapAsyncCall(async () => {
         await fetchPost('admin/setBan', { id_user: userId });
-        getUsers();
+        load();
     }, null, 'Користувача було заблоковано на форумі');
 };
 const unbanUser = async (userId: number) => {
     await wrapAsyncCall(async () => {
         await fetchPost('admin/setUnBan', { id_user: userId });
-        getUsers();
+        load();
     }, null, 'Користувача було розблоковано');
 };
 const fullBanUser = async (userId: number) => {
     await wrapAsyncCall(async () => {
         await fetchPost('admin/setFullBan', { id_user: userId });
-        getUsers();
+        load();
     }, null, 'Користувача було повністю заблоковано');
 };
 
-const reset = () => {
-    if (searchUsername.value === '') {
-        return;
-    }
-    searchUsername.value = '';
-    getUsers();
-};
-
-const syncQueryWithPagination = () => {
-    router.replace({
-        query: {
-            ...route.query,
-            page: page.value,
-            limit: limit.value,
-        },
-    });
-};
-
-const onPageChange = (event: { page: number, rows: number }) => {
-    page.value = event.page + 1;
-    limit.value = event.rows;
-    if (ifSearch.value) {
-        ifSearch.value = false;
-    } else {
-        getUsers();
-    }
-    syncQueryWithPagination();
-};
-
-onMounted(() => {
-    // Встановлюємо значення з query при завантаженні
-    if (route.query.page) page.value = +route.query.page;
-    if (route.query.limit) limit.value = +route.query.limit;
-    getUsers();
+watch(page, () => {
+    router.replace({ query: { ...route.query, page: page.value } });
+    load();
 });
+
+onMounted(load);
 
 </script>
 <template>
@@ -160,14 +135,7 @@ onMounted(() => {
             </table>
         </div>
 
-        <Paginator
-            v-if="total > limit"
-            :rows="limit"
-            :totalRecords="total"
-            :rowsPerPageOptions="[5, 10, 20, 30]"
-            class="mt-4"
-            @page="onPageChange"
-        />
+        <Pagination v-model:page="page" :total-pages="totalPages" class="mt-5" />
     </div>
 </template>
 
