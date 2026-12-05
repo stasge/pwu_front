@@ -30,7 +30,8 @@ const LINKS = [
     justify-content: center;
     gap: 14px 44px;
     padding: 0 16px;
-    margin-bottom: 36px;
+    // хедер вищий за старий і його нижній край накриває верх кнопок
+    margin: 32px 0 36px;
 
     &__link {
         min-width: 150px;

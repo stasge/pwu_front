@@ -241,13 +241,14 @@ onMounted(() => {
     &__table {
         width: 100%;
         border-collapse: collapse;
+        color: rgba(248, 248, 248, 0.95);
         font-family: "Candara", sans-serif;
         font-size: 15px;
 
         th, td {
             padding: 10px 12px;
-            border: 1px solid rgba(93, 119, 144, 0.15);
-            background: #171d2b;
+            border: 1px solid rgba(248, 248, 248, 0.18);
+            background: rgba(0, 0, 0, 0.15);
             text-align: left;
             vertical-align: middle;
         }
@@ -256,11 +257,13 @@ onMounted(() => {
             font-family: "VollkornSC", sans-serif;
             font-weight: 400;
             font-size: 15px;
-            color: rgba(248, 248, 248, 0.7);
+            background: rgba(251, 210, 152, 0.12);
+            color: #fbd298;
+            letter-spacing: -0.03em;
             white-space: nowrap;
         }
 
-        tbody tr:hover td { background: #1c2335; }
+        tbody tr:hover td { background: rgba(251, 210, 152, 0.05); }
     }
 
     &__email {
