@@ -96,6 +96,7 @@ export interface DonateClanTotal {
     payments: number
     amount: string // грн
     gold: string // з бонусом
+    gold_base: string // без бонусу періоду
 }
 
 export interface DonateClanTotals {
@@ -104,6 +105,7 @@ export interface DonateClanTotals {
     total_payments: number
     total_amount: string
     total_gold: string
+    total_gold_base: string
 }
 
 export const DONATE_ADMIN_STATUS_LABELS: Record<DonateAdminStatus, string> = {

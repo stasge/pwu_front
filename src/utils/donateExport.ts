@@ -2,15 +2,18 @@
 // Перші колонки — як у ручній таблиці підтримки: «Логін», «Статус», «Клан», «Голд (сума)», «Нік діскорд»,
 // тож рядки можна вставити прямо в неї, а інструмент «Кешбек кланів» відкриває файл без змін.
 // Дублі з ручними записами звіряються за логіном і голдою (номер документа є не в усіх ручних записах).
-// «Голд (сума)» — без бонусу періоду, як у ручній таблиці (1200 грн = 400).
+// «Голд (сума)» — без бонусу періоду, як у ручній таблиці (1200 грн = 400); для ще не зарахованого — скільки дав би.
+// Експорт за фільтром адмінки (не зіставлені, помилки…) додає в кінець колонки «Стан», «Примітка», «Рахунок платника».
 // Роздільник «;», десяткова кома і BOM — щоб Excel з українськими налаштуваннями відкривав файл одразу.
+
+import { DONATE_ADMIN_STATUS_LABELS, type DonateAdminStatus } from '@/models/donate'
 
 export interface DonateExportRow {
     num_doc: string | null
     time: string | null // yyyy-MM-dd HH:mm:ss
     amount: string
     currency: string | null
-    gold: string // без бонусу періоду
+    gold: string | null // без бонусу періоду; null — платіж не в гривнях
     gold_bonus: string | null // зараховано з бонусом
     bonus_percent: number | null
     faction_id: number | null
@@ -23,6 +26,9 @@ export interface DonateExportRow {
     payer_name: string | null
     purpose: string | null
     bank_key: string
+    status: DonateAdminStatus
+    note: string | null
+    payer_acc: string | null
 }
 
 export const DONATE_EXPORT_STATUS = 'авто'
@@ -60,9 +66,13 @@ const text = (v: string | null | undefined) => {
     return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s
 }
 
-export function donateExportCsv(rows: DonateExportRow[]): string {
-    const lines = [HEADER.map(cell).join(';')]
+const STATE_HEADER = ['Стан', 'Примітка', 'Рахунок платника']
+
+// withState — додати стан платежу (для експорту за фільтром; у кланового експорту колонки як у ручній таблиці)
+export function donateExportCsv(rows: DonateExportRow[], withState = false): string {
+    const lines = [(withState ? [...HEADER, ...STATE_HEADER] : HEADER).map(cell).join(';')]
     for (const r of rows) {
+        const state = withState ? [DONATE_ADMIN_STATUS_LABELS[r.status] ?? r.status, text(r.note), text(r.payer_acc)] : []
         lines.push([
             r.login ?? '',
             DONATE_EXPORT_STATUS,
@@ -82,6 +92,7 @@ export function donateExportCsv(rows: DonateExportRow[]): string {
             r.faction_id || '',
             r.code ?? '',
             r.bank_key,
+            ...state,
         ].map(cell).join(';'))
     }
     return '﻿' + lines.join('\r\n') + '\r\n'

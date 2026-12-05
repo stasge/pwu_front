@@ -88,6 +88,24 @@ watch(filter, () => {
     else load()
 })
 watch(page, load)
+// Експорт платежів поточного фільтра за місяць (порожній місяць — увесь час)
+const listMonth = ref(`${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`)
+const filterLabel = (f: Filter) => FILTERS.find(x => x.value === f)?.label ?? f
+
+const exportFiltered = async () => {
+    const month = listMonth.value
+    if (month && !/^\d{4}-\d{2}$/.test(month)) return
+    const resp = await wrapAsyncCall(() => fetchPost('admin/donate/export', { month, filter: filter.value }))
+    if (!resp) return
+    const rows: DonateExportRow[] = resp.data?.payments ?? []
+    if (!rows.length) {
+        toast.info('Таких платежів немає')
+        return
+    }
+    if (resp.data?.truncated) toast.warning(`У файлі лише перші ${rows.length} платежів — оберіть місяць`)
+    downloadText(donateExportCsv(rows, true), `Автодонати — ${filterLabel(filter.value)} — ${month || 'увесь час'}.csv`)
+}
+
 // Клановий облік: зараховані платежі місяця за кланом персонажа (для кланового кешбеку)
 const now = new Date()
 const clanMonth = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
@@ -141,6 +159,17 @@ onMounted(() => {
             >
                 {{ f.label }}
                 <small v-if="f.value !== 'open' && f.value !== 'all' && counts[f.value]">{{ counts[f.value] }}</small>
+            </button>
+        </div>
+
+        <div class="admin-donate__export">
+            <label class="admin-donate__month">
+                Місяць
+                <input v-model="listMonth" type="month" title="Порожнє поле — увесь час">
+            </label>
+            <button v-if="listMonth" type="button" class="admin-donate__link" @click="listMonth = ''">увесь час</button>
+            <button class="fantasy-btn small thin" @click="exportFiltered">
+                <span>Експорт CSV: {{ filterLabel(filter) }}</span>
             </button>
         </div>
 
@@ -224,6 +253,7 @@ onMounted(() => {
                             <th>Клан</th>
                             <th>Платежів</th>
                             <th>Сума</th>
+                            <th>Голда (без бонусу)</th>
                             <th>Голда (з бонусом)</th>
                         </tr>
                     </thead>
@@ -235,15 +265,17 @@ onMounted(() => {
                             </td>
                             <td>{{ c.payments }}</td>
                             <td class="admin-donate__nowrap">{{ c.amount }} грн</td>
+                            <td class="admin-donate__nowrap">{{ formatGold(c.gold_base) }}</td>
                             <td class="admin-donate__nowrap">{{ formatGold(c.gold) }}</td>
                         </tr>
                         <tr v-if="clans && !clans.clans.length">
-                            <td colspan="4" class="admin-donate__empty">За цей місяць зарахувань немає</td>
+                            <td colspan="5" class="admin-donate__empty">За цей місяць зарахувань немає</td>
                         </tr>
                         <tr v-else-if="clans" class="admin-donate__total">
                             <td>Усього</td>
                             <td>{{ clans.total_payments }}</td>
                             <td class="admin-donate__nowrap">{{ clans.total_amount }} грн</td>
+                            <td class="admin-donate__nowrap">{{ formatGold(clans.total_gold_base) }}</td>
                             <td class="admin-donate__nowrap">{{ formatGold(clans.total_gold) }}</td>
                         </tr>
                     </tbody>
@@ -408,6 +440,26 @@ onMounted(() => {
         font-size: clamp(22px, 2.4vw, 30px);
         font-weight: 400;
         letter-spacing: -0.05em;
+    }
+
+    &__export {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px 18px;
+        margin-bottom: 16px;
+    }
+
+    &__link {
+        padding: 0;
+        border: none;
+        background: none;
+        font: inherit;
+        font-size: 14px;
+        color: #fbd298;
+        text-decoration: underline;
+        cursor: pointer;
     }
 
     &__month-tools {
