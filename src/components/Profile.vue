@@ -17,7 +17,9 @@ import PromoCode from './modals/PromoCode.vue';
 import { useI18n } from 'vue-i18n'
 import AllRefersModal from './modals/AllRefersModal.vue';
 import ProfileActivity from './ProfileActivity.vue';
+import TopUpModal from './modals/TopUpModal.vue';
 import { formatGold, useGoldTotals } from '@/composables/useGoldTotals';
+import { useGameBalances } from '@/composables/useGameBalances';
 import { usePollsStore } from '@/stores/pollsStore';
 import { ukPlural } from '@/utils/dateUtils';
 
@@ -28,6 +30,7 @@ const changeNameRef = ref()
 const changeMainPasswordRef = ref()
 const promoCodeRef = ref()
 const allRefersModalRef = ref()
+const topUpModalRef = ref<InstanceType<typeof TopUpModal> | null>(null)
 const filesBase = import.meta.env.VITE_FILES_URL
 
 const userStore = useUserStore()
@@ -138,8 +141,11 @@ const show = () => {
 
 const { data: goldTotals, loading: goldLoading, error: goldError, load: loadGoldTotals } = useGoldTotals()
 
+const { load: loadBalances, balanceText } = useGameBalances()
+
 onMounted(() => {
     loadGoldTotals()
+    loadBalances()
     pollsStore.loadUnreadCount()
 })
 
@@ -147,7 +153,10 @@ onMounted(() => {
 watch(
     () => (userStore.user?.game_user ?? []).map(acc => `${acc.id_game}:${acc.is_deleted}`).join(','),
     (value, oldValue) => {
-        if (value !== oldValue) loadGoldTotals()
+        if (value !== oldValue) {
+            loadGoldTotals()
+            loadBalances()
+        }
     }
 )
 </script>
@@ -277,14 +286,14 @@ watch(
                     </button>
                 </div>
                 
-                <!-- Блок ПОПОВНЕННЯ -->
+                <!-- Блок ПІДТРИМКА ПРОЄКТУ -->
                 <div class="profile__top-up">
                     <div class="profile__block-corner profile__block-corner--top-left"></div>
                     <div class="profile__block-corner profile__block-corner--top-right"></div>
                     <div class="profile__block-corner profile__block-corner--bottom-left"></div>
                     <div class="profile__block-corner profile__block-corner--bottom-right"></div>
 
-                    <h2 class="profile__block-title text-center">Поповнення</h2>
+                    <h2 class="profile__block-title text-center">Підтримка проєкту</h2>
 
                     <div class="profile__top-up-total" :class="{ 'profile__top-up-total--loading': goldLoading }">
                         <img src="@/assets/images/clan-bonus/3-gold.svg" alt="Gold">
@@ -292,13 +301,16 @@ watch(
                     </div>
                     <p v-if="goldError" class="profile__top-up-text profile__top-up-text--error">{{ goldError }}</p>
                     <p v-else class="profile__top-up-text">
-                        Загальна кількість голди, поповненої на всі ваші ігрові акаунти за весь час.
+                        Скільки голди ви отримали за підтримку проєкту на всі ігрові акаунти.
+                        <router-link :to="{ name: 'top-up' }" class="profile__top-up-link">Дивитися →</router-link>
                     </p>
 
-                    <router-link :to="{ name: 'top-up' }" class="profile__top-up-btn fantasy-btn small thin">
-                        <img src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
-                        <span>Статистика поповнень</span>
-                    </router-link>
+                    <div class="profile__top-up-actions">
+                        <button type="button" class="profile__top-up-btn fantasy-btn small thin" @click="topUpModalRef?.showDia()">
+                            <img src="@/assets/images/clan-bonus/gold.svg" alt="Gold">
+                            <span>Підтримати проєкт</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Блок РЕФЕРАЛЬНА ПРОГРАМА -->
@@ -346,6 +358,7 @@ watch(
                     <div class="game-acc__header">
                         <p>№</p>
                         <p>Логін</p>
+                        <p>Баланс</p>
                         <p>Дата створення</p>
                         <p>Дата видалення</p>
                         <p>Дія</p>
@@ -354,6 +367,7 @@ watch(
                         <div v-for="(user, index) of userStore.user.game_user" :key="user.id" class="game-acc__item" :style="{ background: index % 2 === 0 ? 'rgba(0, 0, 0, 0.4)' : 'transparent' }">
                             <p data-label="№">{{ index + 1 }}</p>
                             <p data-label="Логін:">{{ user.username }}</p>
+                            <p data-label="Баланс:" class="game-acc__balance">{{ balanceText(user.id_game) }}</p>
                             <p data-label="Дата створення:">{{ formatKyivDate(user.created_at) }}</p>
                             <p data-label="Час до видалення:">{{ user.deletion_date ? calculateTimeLeft(user.deletion_date) : '-' }}</p>
                             <div class="game-acc__actions flex gap-2">
@@ -381,6 +395,7 @@ watch(
             <ProfileActivity v-if="userStore.user?.game_user.length" />
         </div>
     </div>
+    <TopUpModal ref="topUpModalRef" />
     <Modal v-model:showed="showed">
         <template #header>
             <h2 class="modal__title">Створення ігрового акаунту</h2>
@@ -644,8 +659,27 @@ watch(
         &--error { color: #ff6b6b; }
     }
 
-    &__top-up-btn {
+    &__top-up-actions {
         margin-top: auto;
+        display: flex;
+        justify-content: center;
+    }
+
+    // компактне посилання в кінці тексту, щоб блок не ставав вищим за сусідні
+    &__top-up-link {
+        white-space: nowrap;
+        color: #fbd298;
+        text-decoration: none;
+        border-bottom: 1px dashed rgba(251, 210, 152, 0.5);
+        transition: color 0.2s ease, border-color 0.2s ease;
+
+        &:hover {
+            color: #fff;
+            border-bottom-color: #fff;
+        }
+    }
+
+    &__top-up-btn {
         padding-left: 20px !important;
         padding-right: 20px !important;
         font-size: 14px !important;
@@ -719,8 +753,9 @@ watch(
         }
     }
 
+    // 21px: назва з двох слів («Підтримка проєкту») вміщується в один рядок вузького блока
     &__block-title {
-        font-size: 24px;
+        font-size: 21px;
         margin: 0;
         color: #fff;
         font-weight: 400;
@@ -995,7 +1030,7 @@ watch(
 
     &__header {
         display: grid;
-        grid-template-columns: 5% 20% 20% 20% 30%;
+        grid-template-columns: 5% 17% 16% 16% 16% 30%;
         align-items: end;
 
         p {
@@ -1008,7 +1043,7 @@ watch(
     
     &__item {
         display: grid;
-        grid-template-columns: 5% 20% 20% 20% 30%;
+        grid-template-columns: 5% 17% 16% 16% 16% 30%;
         padding: 15px;
         background: transparent;
         border-radius: 10px;
@@ -1020,6 +1055,10 @@ watch(
             color: #fff;
             font-size: 14px;
         }
+    }
+
+    &__item p.game-acc__balance {
+        color: #fadfae;
     }
 
     &__actions {

@@ -9,6 +9,7 @@ import RegistrationPanel from '@/components/tournament/RegistrationPanel.vue'
 import RandomizerPanel from '@/components/tournament/RandomizerPanel.vue'
 import CategoryBoard from '@/components/tournament/CategoryBoard.vue'
 import '@/tournament/theme.scss'
+import AdminNav from '@/components/admin/AdminNav.vue'
 
 const SAVE_DELAY_MS = 400
 const RETRY_DELAY_MS = 5000
@@ -109,6 +110,8 @@ onBeforeUnmount(() => {
 </script>
 <template>
     <div class="pvp admin-tournament">
+        <AdminNav />
+
         <h1 class="pvp__title">Керування турніром</h1>
 
         <template v-if="loaded">

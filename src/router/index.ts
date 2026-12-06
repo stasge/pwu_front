@@ -28,6 +28,7 @@ import TopUpStats from "@/pages/TopUpStats.vue";
 import Polls from "@/pages/Polls.vue";
 import PollPage from "@/pages/PollPage.vue";
 import AdminPolls from "@/pages/AdminPolls.vue";
+import AdminDonate from "@/pages/AdminDonate.vue";
 import AdminTournament from "@/pages/AdminTournament.vue";
 import TournamentLive from "@/pages/TournamentLive.vue";
 import Market from "@/pages/Market.vue";
@@ -117,6 +118,12 @@ const router = createRouter({
           name: "admin-polls",
           meta: { requiresAuth: true, onlyAdmin: true },
           component: AdminPolls,
+        },
+        {
+          path: "/page/admin-donate",
+          name: "admin-donate",
+          meta: { requiresAuth: true, onlyAdmin: true },
+          component: AdminDonate,
         },
         {
           path: "/page/admin-tournament",
@@ -238,7 +245,7 @@ router.beforeEach(async (to, from) => {
   }
 
   if (to.meta.onlyAdmin && !userStore.isAdmin) {
-    toast.error("Пішов геть, ти не адмін");
+    toast.error("Немає доступу до цієї сторінки");
     return { name: "home" };
   }
 });

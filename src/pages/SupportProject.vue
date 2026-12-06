@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useToast } from 'vue-toastification';
+import { useUserStore } from '@/stores/userStore';
 import Header from '@/components/Header.vue';
 import Footer from '@/components/Footer.vue';
 
 const toast = useToast()
+const userStore = useUserStore()
 
 
 const copyToClipboard = (text: string) => {
@@ -101,6 +103,10 @@ const copyToClipboard = (text: string) => {
             
             <div class="support-project__payment-instructions">
                 <h4 class="support-project__payment-instructions-title">УВАГА!</h4>
+                <p class="support-project__payment-instructions-text">
+                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Підтримати проєкт», оберіть ігровий акаунт і персонажа та оплатіть за QR-кодом або з призначенням з особистим кодом — голда надійде сама.
+                    <router-link v-if="userStore.isLoggedIn" :to="{ name: 'profile' }" class="support-project__payment-discord-link">Перейти в кабінет</router-link>
+                </p>
                 <p class="support-project__payment-instructions-text">
                     Обов'язково завантажте <i>Квитанцію</i> та <i>Логін ІГРОВОГО Акаунту</i> (використовується для входу в гру) в приватні повідомлення discord — Oleksandr (volvan_007), щоб отримати бонус.
                 </p>

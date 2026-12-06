@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import AdminNav from '@/components/admin/AdminNav.vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
 import { useConfirmRemoval } from '@/composables/useConfirmRemoval';
 import { fetchPost } from '@/utils/fetchApi';
@@ -75,6 +76,8 @@ onMounted(loadPolls)
 </script>
 <template>
     <div class="admin-polls">
+        <AdminNav />
+
         <div class="admin-polls__header">
             <h1 class="admin-polls__title">Керування опитуваннями</h1>
             <button class="fantasy-btn small admin-polls__create" @click="formRef?.showDia()">
@@ -223,13 +226,14 @@ onMounted(loadPolls)
     &__table {
         width: 100%;
         border-collapse: collapse;
+        color: rgba(248, 248, 248, 0.95);
         font-family: "Candara", sans-serif;
         font-size: 14px;
 
         th, td {
             padding: 12px 10px;
-            border: 1px solid rgba(93, 119, 144, 0.15);
-            background: #171d2b;
+            border: 1px solid rgba(248, 248, 248, 0.18);
+            background: rgba(0, 0, 0, 0.15);
             text-align: left;
             vertical-align: middle;
         }
@@ -238,7 +242,9 @@ onMounted(loadPolls)
             font-family: "VollkornSC", sans-serif;
             font-weight: 400;
             font-size: 16px;
-            color: rgba(248, 248, 248, 0.7);
+            background: rgba(251, 210, 152, 0.12);
+            color: #fbd298;
+            letter-spacing: -0.03em;
         }
     }
 
