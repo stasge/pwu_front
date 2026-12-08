@@ -10,7 +10,8 @@ const L = (ua: string, en: string): [string, string] => [ua, en];
 const LABEL: Record<number, [string, string]> = {
   0: L('Фізична атака %+d', 'Physical attack %+d'), 1: L('Максимальна фізична атака %+d', 'Max physical attack %+d'), 2: L('Фізична атака %+d%%', 'Physical attack %+d%%'),
   3: L('Магічна атака %+d', 'Magic attack %+d'), 4: L('Максимальна магічна атака %+d', 'Max magic attack %+d'), 5: L('Магічна атака %+d%%', 'Magic attack %+d%%'),
-  11: L('Час активації %+d%%', 'Cast time %+d%%'), 12: L('Захист %+d', 'Defence %+d'), 13: L('Фізичний захист спорядження %+d%%', 'Equipment physical defence %+d%%'),
+  // значення — скорочення часу, гра пише його з мінусом («Час активації -6%», як у текстах аддонів 332–335)
+  11: L('Час активації -%d%%', 'Cast time -%d%%'), 12: L('Захист %+d', 'Defence %+d'), 13: L('Фізичний захист спорядження %+d%%', 'Equipment physical defence %+d%%'),
   15: L('Захист від металу %+d', 'Metal defence %+d'), 17: L('Захист від дерева %+d', 'Wood defence %+d'), 19: L('Захист від води %+d', 'Water defence %+d'),
   21: L('Захист від вогню %+d', 'Fire defence %+d'), 23: L('Захист від землі %+d', 'Earth defence %+d'), 14: L('Захист від стихій %+d', 'All elements defence %+d'),
   35: L('Здоров\'я %+d', 'Health %+d'), 36: L('Мана %+d', 'Mana %+d'), 37: L('Максимальне здоров\'я %+d%%', 'Max health %+d%%'), 38: L('Максимальна мана %+d%%', 'Max mana %+d%%'),
@@ -179,10 +180,24 @@ const SKILL_TYPE = 55
  * і той потрапляє в єдиний діапазон тексту — показуємо саме його, як гра. Інакше текст як є.
  */
 function withValue(text: string, a: Addon) {
-    const ranges = [...text.matchAll(/(\d+)~(\d+)/g)]
+    const ranges = [...text.matchAll(/(\d+)~(\d+)(%?)/g)]
     if (ranges.length !== 1 || a.level != null) return text
-    const [whole, lo, hi] = ranges[0]
-    return Number(lo) <= a.param && a.param <= Number(hi) ? text.replace(whole, String(a.param)) : text
+    const [whole, lo, hi, percent] = ranges[0]
+    const v = paramValue(a.param, !!percent)
+    return Number(lo) <= v && v <= Number(hi) ? text.replace(`${lo}~${hi}`, String(v)) : text
+}
+
+/**
+ * Частина аддонів зберігає параметр як float (у довіднику й у даних екземпляра однаково): 0.5 у бітах = 1056964608.
+ * Такі значення від 0x30000000 за модулем — цілих параметрів такого розміру в аддонах немає. Для підписів із «%»
+ * float — частка (0.5 → 50), інакше саме число (дальність +1, швидкість скакуна 1.5). Цілі параметри — як є.
+ */
+function paramValue(param: number, percent: boolean) {
+    if (Math.abs(param) < 0x30000000) return param
+    const dv = new DataView(new ArrayBuffer(4))
+    dv.setInt32(0, param, true)
+    const f = dv.getFloat32(0, true)
+    return percent ? Math.round(f * 100) : Number(f.toFixed(2))
 }
 
 export const TIP = { white: '#ffffff', addon: '#8080ff', stone: '#80ffff', price: '#ff6000', creator: '#6cfb4b', muted: '#b0b0b0' }
@@ -315,9 +330,9 @@ export function describe(ctx: DescribeContext, hex: string): Described {
         const known = ctx.addonText?.(a.id) ?? null
         if (TYPES[a.id] === SKILL_TYPE) return known ?? `Вміння #${a.param}`
         const lab = label(TYPES[a.id])
-        if (lab) return fmt(lab[0], a.param)
+        if (lab) return fmt(lab[0], paramValue(a.param, lab[0].includes('%%')))
         if (known) return withValue(known, a)
-        return `${ctx.addonName(a.id) ?? ''} ${a.param}`.trim()
+        return `${ctx.addonName(a.id) ?? ''} ${paramValue(a.param, false)}`.trim()
     }
     for (const a of regular) add(text(a), TIP.addon)
     const stoneAddons = e.addons.filter(x => x.stone)
