@@ -46,5 +46,12 @@
 - «Експорт CSV» (`utils/donateExport.ts`): автоплатежі місяця з колонками як у ручній таблиці підтримки (Логін, Статус «авто», Клан, Голд (сума) без бонусу, Нік діскорд, далі деталі); «;», десяткова кома, BOM.
 - Тест-деплой з worktree: потрібні `.env.*.local` (не в git) — інакше збірка ходить на `/user/...` без `/api/`.
 
+## SEO і прев'ю посилань
+- Прев'ю в соцмережах і месенджерах — статичні OG-теги в `index.html` (картинка `public/og/valor-preview.jpg`, 1200×630, абсолютний URL). Боти JavaScript не виконують, тому для всіх сторінок прев'ю однакове.
+- Для пошуковиків — `src/utils/seo.ts`: `router.afterEach` ставить title, description, robots і canonical з `meta` маршруту (`title`, `description`, `noindex`, `canonical`); `requiresAuth` -> `noindex`. Новина, розділ і тема форуму підставляють свій заголовок після завантаження (`setPageTitle`). Зміна лише query (`?page=`, `?tab=`) заголовок не скидає.
+- Будь-який хост, крім valor.in.ua, отримує `noindex` (тест і локальна розробка не індексуються).
+- `public/robots.txt` закриває кабінет і адмінку, вказує на sitemap `https://valor.in.ua/api/sitemap.xml` (генерує pwu_back, `seo/SitemapHandler`). `/api/` у robots не закривати: Google тягне через нього дані форуму й новин.
+- Імена маршрутів `leaderboard`, `support-project`, `single-news` повторюються: дублі під `/page/...` перекриті й ведуть на «не знайдено».
+
 ## Інше
 - Інструкція з викладки ринку на прод: `D:\projects\pwdatabase\market-prod-deploy.html`.

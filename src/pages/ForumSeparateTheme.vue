@@ -7,6 +7,7 @@ import ForumSideCard from '@/components/ForumSideCard.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper'
 import {fetchGet, fetchPost} from '@/utils/fetchApi'
+import { setPageTitle, textSnippet } from '@/utils/seo'
 import type { IForumCategory, IForumComment, IForumTheme } from '@/models/forum';
 import { useRoute } from 'vue-router'
 import { format } from 'date-fns'
@@ -192,6 +193,7 @@ const loadThemeData = async () => {
         const {data: _theme} = await fetchPost('/forum/getTheme', {id: themeId.value})
         const {data: _categories} = await fetchGet('/forum/getMain')
         theme.value = _theme
+        if (_theme?.name) setPageTitle(`${_theme.name} — Форум`, textSnippet(_theme.text))
         category.value = _categories.find((cat: IForumCategory) => cat.id === +route.params.cat_id)
     })
 }

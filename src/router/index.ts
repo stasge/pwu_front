@@ -32,6 +32,7 @@ import AdminDonate from "@/pages/AdminDonate.vue";
 import AdminTournament from "@/pages/AdminTournament.vue";
 import TournamentLive from "@/pages/TournamentLive.vue";
 import Market from "@/pages/Market.vue";
+import { applyRouteSeo } from "@/utils/seo";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -133,6 +134,7 @@ const router = createRouter({
         },
         {
           path: "/tournament",
+          meta: { title: "PvP турнір", description: "PvP турнір сервера Valor (Perfect World): сітка, учасники та результати боїв." },
           name: "tournament",
           component: TournamentLive,
         },
@@ -152,21 +154,25 @@ const router = createRouter({
     },
     {
       path: "/all-news",
+      meta: { title: "Новини", description: "Новини та оновлення сервера Valor (Perfect World): івенти, турніри, зміни в грі." },
       name: "all-news",
       component: AllNews,
     },
     {
       path: "/leaderboard",
+      meta: { title: "Таблиця лідерів", description: "Рейтинг гравців і кланів сервера Valor (Perfect World)." },
       name: "leaderboard",
       component: Leaderboard,
     },
     {
       path: "/about-server",
+      meta: { title: "Про сервер", description: "Сервер Valor 1.3.6+: раси й класи, рейти, ігрові системи та особливості сервера Perfect World." },
       name: "about-server",
       component: AboutServer,
     },
     {
       path: "/support-project",
+      meta: { title: "Підтримати проєкт", description: "Як підтримати сервер Valor (Perfect World) і що за це отримують гравці." },
       name: "support-project",
       component: SupportProject,
     },
@@ -178,36 +184,43 @@ const router = createRouter({
     },
     {
       path: "/download",
+      meta: { title: "Завантажити гру", description: "Завантажити клієнт Perfect World для сервера Valor: посилання та інструкція зі встановлення." },
       name: "download-page",
       component: Download,
     },
     {
       path: "/tract-calculator",
+      meta: { title: "Калькулятор трактатів", description: "Калькулятор трактатів для сервера Valor (Perfect World)." },
       name: "tract-calculator",
       component: TractCalc,
     },
     {
       path: "/tract-calculator/:id",
+      meta: { noindex: true, title: "Калькулятор трактатів" },
       name: "tract-calculator-result",
       component: TractCalcResult,
     },
     {
       path: "/market",
+      meta: { title: "Ринок", description: "Ринок сервера Valor (Perfect World): товари котів і комісійних магазинів, аукціон, обмін золота, ціни та статистика." },
       name: "market",
       component: Market,
     },
     {
       path: "/single-news/:id",
+      meta: { title: "Новини" },
       name: "single-news",
       component: SingleNews,
     },
     {
       path: "/forum",
+      meta: { title: "Форум", description: "Форум сервера Valor (Perfect World): новини, гайди, обговорення та питання гравців." },
       name: "forum",
       component: Forum,
     },
     {
       path: "/themes/:cat_id/:sub_id",
+      meta: { title: "Форум" },
       name: "themes",
       component: ForumThemes,
     },
@@ -219,16 +232,19 @@ const router = createRouter({
     },
     {
       path: "/separate-theme/:theme_id/:cat_id",
+      meta: { title: "Форум" },
       name: "separate-theme",
       component: ForumSeparateTheme,
     },
     {
       path: "/terms",
+      meta: { title: "Користувацька угода", description: "Користувацька угода та правила сервера Valor (Perfect World)." },
       component: Terms,
       name: "terms",
     },
     {
       path: "/:pathMatch(.*)*",
+      meta: { noindex: true, title: "Сторінку не знайдено" },
       name: "not-found",
       component: NotFound,
     },
@@ -248,6 +264,12 @@ router.beforeEach(async (to, from) => {
     toast.error("Немає доступу до цієї сторінки");
     return { name: "home" };
   }
+});
+
+router.afterEach((to, from) => {
+  // зміна лише ?page= чи ?tab= не скидає заголовок, який підставила сама сторінка
+  if (to.path === from.path && from.matched.length) return;
+  applyRouteSeo(to);
 });
 
 export default router;
