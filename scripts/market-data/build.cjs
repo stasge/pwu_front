@@ -15,8 +15,9 @@
 //   public/market-data/icons/<n>.png    icon sheets of cols x cols tiles; icon k is tile k % perSheet of sheet floor(k / perSheet)
 // Only the tiles some item uses are kept, so the page loads just the sheets of the items it shows.
 //
-// Items are the records of every elements.data list with a proc_type field (as the admin panel's item search);
-// the icon is the record's file_icon, else the icon of its sub type template one list up (as the original editor does).
+// Items are the records of every elements.data list with a proc_type field (as the admin panel's item search),
+// except RECIPE_ESSENCE: recipes are not items, and their ids overlap the real items' (3368 is both a recipe
+// "10-11 матеріалів для парних мечів" and the stone "Небесний божественний камінь"); the icon is the record's file_icon, else the icon of its sub type template one list up (as the original editor does).
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -78,8 +79,9 @@ if (colorFile) {
 const items = {};
 const usedTiles = new Map(); // atlas tile -> packed icon number
 let count = 0;
+const NOT_ITEMS = new Set(['RECIPE_ESSENCE']);
 cfg.lists.forEach((list, l) => {
-    if (!list.fields.includes('proc_type') || elements.list(l).readonly) return;
+    if (!list.fields.includes('proc_type') || elements.list(l).readonly || NOT_ITEMS.has(list.name.replace(/^\d+\s*-\s*/, ''))) return;
     elements.names(l).forEach((n, i) => {
         const id = String(n.id);
         const name = n.name.trim();

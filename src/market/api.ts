@@ -13,9 +13,13 @@ export const getMarketStats = async (days = 30): Promise<MarketStats> => (await 
 export const getItemStats = async (itemId: number, days = 30): Promise<ItemStats> =>
     (await fetchGet('market/item', { id: itemId, days })).data
 
-/** Назви й іконки предметів (статичний файл, генерується scripts/market-data/build.cjs). null — файлу ще немає. */
+/**
+ * Назви й іконки предметів (статичний файл, генерується scripts/market-data/build.cjs). null — файлу ще немає.
+ * Шлях без версії, тож браузер щоразу перепитує сервер (no-cache: незмінений файл — коротка відповідь 304),
+ * інакше після оновлення каталогу ще довго показувались би старі назви й іконки (версія іконок — з цього файлу).
+ */
 export const getItemCatalog = async (): Promise<ItemCatalogFile | null> => {
-    const res = await fetch('/market-data/items.json')
+    const res = await fetch('/market-data/items.json', { cache: 'no-cache' })
     if (!res.ok || !res.headers.get('content-type')?.includes('json')) return null
     return res.json()
 }
