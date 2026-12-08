@@ -1,0 +1,10 @@
+User-agent: *
+Disallow: /page/profile
+Disallow: /page/admin-
+Disallow: /page/news-creation
+Disallow: /page/theme-creation
+Disallow: /page/support-chat
+Disallow: /page/polls
+Disallow: /top-up
+
+Sitemap: https://valor.in.ua/api/sitemap.xml

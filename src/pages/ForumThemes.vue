@@ -12,6 +12,7 @@ import type { IForumCategory, IForumSubCategory, IForumTheme } from '@/models/fo
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 import { useUserStore } from '@/stores/userStore';
 import { useConfirmRemoval } from '@/composables/useConfirmRemoval';
+import { setPageTitle } from '@/utils/seo';
 import forumSideCard1 from '@/assets/images/forum-side-card-1.png'
 import forumSideCard2 from '@/assets/images/forum-side-card-2.png'
 import forumSideCard3 from '@/assets/images/forum-side-card-3.png'
@@ -197,6 +198,12 @@ const loadThemes = async (page = 1, rowsPerPage = 6) => {
     total.value = data.total;
     subCategory.value = _subCategories.find((s: IForumSubCategory) => s.id === +route.params.sub_id);
     category.value = _categories.find((cat: IForumCategory) => cat.id === +route.params.cat_id);
+    if (subCategory.value?.name) {
+        setPageTitle(
+            `${subCategory.value.name} — Форум`,
+            `Розділ форуму сервера Valor «${subCategory.value.name}»${category.value?.name ? ` (${category.value.name})` : ''}: теми та обговорення гравців.`,
+        );
+    }
     syncQueryWithPagination();
 };
 

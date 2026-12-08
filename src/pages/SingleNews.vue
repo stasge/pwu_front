@@ -2,6 +2,7 @@
 import { onMounted, ref, computed, watch, nextTick } from 'vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper'
 import {fetchGet} from '@/utils/fetchApi'
+import { setPageTitle, textSnippet } from '@/utils/seo'
 import { useRoute } from 'vue-router'
 import { useToast } from 'vue-toastification'
 import type { News } from '@/models/news';
@@ -52,6 +53,7 @@ const loadNewsData = async () => {
         const currentNews = (singleNewsData?.news || singleNewsData) as News
 
         singleNews.value = currentNews
+        if (currentNews?.title) setPageTitle(currentNews.title, textSnippet(currentNews.text))
 
         const currentNewsType = (currentNews?.type || '').toLowerCase()
         const newsOption = currentNewsType === 'news' ? 'news' : 'updates'
