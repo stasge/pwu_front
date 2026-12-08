@@ -73,6 +73,12 @@ const fills = computed(() => sort.apply(normalized.value, {
     sum: fill => fill.price * fill.volume,
 }))
 
+/** скільки угод видно одразу (бек віддає 50 останніх); решта — під «Показати ще» */
+const FILL_LIMIT = 10
+const fillsExpanded = ref(false)
+const shownFills = computed(() => fillsExpanded.value ? fills.value : fills.value.slice(0, FILL_LIMIT))
+const hiddenFills = computed(() => fills.value.length - shownFills.value.length)
+
 const lastRate = computed(() => {
     const rate = stats.value?.rate ?? []
     return rate.length ? rate[rate.length - 1] : null
@@ -188,7 +194,7 @@ const lastRateIsToday = computed(() => {
                         <SortHead :label="col(key).label" :active="sort.key.value === key" :dir="sort.dir.value" @toggle="sort.toggle(key)" />
                     </p>
                 </div>
-                <div v-for="(fill, index) of fills" :key="`${fill.at}-${index}`" class="m-table__row">
+                <div v-for="(fill, index) of shownFills" :key="`${fill.at}-${index}`" class="m-table__row">
                     <p data-label="Угода:"><span class="fills__side" :class="{ 'fills__side--buy': fill.side === 'buy' }"><i></i>{{ sideLabel(fill.side) }}</span></p>
                     <p class="m-table__main">{{ formatTime(fill.at) }}</p>
                     <p data-label="Золота:">{{ formatPrice(fill.volume) }}</p>
@@ -196,6 +202,13 @@ const lastRateIsToday = computed(() => {
                     <p data-label="Сума:" :title="formatPrice(fill.price * fill.volume)">{{ formatCompact(fill.price * fill.volume) }}</p>
                 </div>
             </div>
+            <MoreButton
+                v-if="live.part.value?.list.length && fills.length > FILL_LIMIT"
+                class="fills__more"
+                :label="hiddenFills ? `Показати ще ${hiddenFills}` : 'Згорнути'"
+                :expanded="fillsExpanded"
+                @click="fillsExpanded = !fillsExpanded"
+            />
         </section>
     </div>
 </template>
@@ -323,6 +336,8 @@ const lastRateIsToday = computed(() => {
 
     &__more { align-self: flex-start; margin: 6px 14px 0; }
 }
+
+.fills__more { margin: 12px 20px 0; }
 
 // на телефоні заголовок картки — час, «Угода» під ним
 @media (max-width: 767px) {
