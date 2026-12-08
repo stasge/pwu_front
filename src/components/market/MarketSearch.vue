@@ -70,7 +70,7 @@ const clear = () => {
         outline: none;
         background: none;
         color: var(--m-text, #f8f8f8);
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 16px;
 
         &::placeholder { color: var(--m-muted, rgba(248, 248, 248, 0.55)); }

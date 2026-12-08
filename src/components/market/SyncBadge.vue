@@ -37,7 +37,7 @@ const text = computed(() => {
     align-items: center;
     gap: 8px;
     margin: 0;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 13px;
     color: rgba(248, 248, 248, 0.6);
     white-space: nowrap;

@@ -235,7 +235,7 @@ const noun = computed(() => props.kind === 'stalls'
     border: 1px solid rgba(248, 248, 248, 0.08);
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.4);
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 14px;
     color: #f8f8f8;
 

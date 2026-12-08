@@ -28,7 +28,7 @@
 
     .m-panel__hint {
         margin: 0 0 20px;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 14px;
         color: var(--m-muted);
     }
@@ -56,7 +56,7 @@
         -webkit-appearance: none;
         -moz-appearance: none;
         color: var(--m-text);
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 15px;
 
         &:focus { border-color: rgba(251, 210, 152, 0.6); }
@@ -144,7 +144,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
 
@@ -167,7 +167,7 @@
         border-bottom: 1px solid rgba(248, 248, 248, 0.4);
         background: none;
         color: rgba(248, 248, 248, 0.8);
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 14px;
         text-align: left;
         transition: opacity 0.2s ease;
@@ -209,7 +209,7 @@
     // «Показано 1–15 з 40» під таблицею
     .m-count {
         margin: 16px 0 0;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 13px;
         color: var(--m-muted);
         text-align: center;
@@ -222,7 +222,7 @@
 
     .m-note {
         margin: 20px 0 0;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 13px;
         color: var(--m-muted);
     }
@@ -230,7 +230,7 @@
     // Таблиця з рядками-картками на телефоні (аукціон, обмін, рейтинг)
     .m-table {
         margin-top: 10px;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 15px;
         font-variant-numeric: tabular-nums;
 

@@ -67,7 +67,7 @@ const tooltipLeft = computed(() => active.value == null ? 0 : ((active.value + 0
 .bars {
     display: flex;
     gap: 10px;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 12px;
     color: rgba(248, 248, 248, 0.55);
 

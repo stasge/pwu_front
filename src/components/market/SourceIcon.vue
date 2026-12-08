@@ -40,7 +40,7 @@ const title = computed(() => props.source === 'stalls' ? 'Кіт' : 'Коміс�
     vertical-align: middle;
 
     &__label {
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 13px;
         line-height: normal;
     }

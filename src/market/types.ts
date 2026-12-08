@@ -60,11 +60,26 @@ export interface Lot {
 
 /** Угода обміну золота. */
 export interface Fill {
-    /** ціна за 1 золото, у монетах */
+    /** з якої заявки угода: на продаж чи на купівлю золота (старий бек не віддає — тоді за знаком ціни) */
+    side?: 'sell' | 'buy'
+    /** ціна за 1 золото, у монетах (старий бек віддає від'ємну для заявок на купівлю) */
     price: number
     /** скільки золота */
     volume: number
     /** unix-секунди */
+    at: number
+}
+
+/** Відкрита заявка обміну золота. Чия вона, бек не віддає й сайт не показує. */
+export interface ExchangeOrder {
+    side: 'sell' | 'buy'
+    /** ціна за 1 золото, у монетах */
+    price: number
+    /** скільки золота лишилось */
+    volume: number
+    /** скільки золота було у заявці спочатку */
+    start_volume: number
+    /** unix-секунди, коли виставлено */
     at: number
 }
 
@@ -78,6 +93,9 @@ export interface LivePart<T> {
     /** список обрізано на 500 рядках */
     more: boolean
 }
+
+/** Обмін золота: list — останні угоди, orders — відкриті заявки (старий бек їх не віддає) */
+export type ExchangeLivePart = LivePart<Fill> & { orders?: ExchangeOrder[] }
 
 export type LivePartName = 'stalls' | 'shops' | 'auction' | 'exchange'
 

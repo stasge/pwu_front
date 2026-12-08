@@ -90,7 +90,7 @@ const activePoint = computed(() => active.value == null ? null : {
 .price-line {
     display: flex;
     gap: 10px;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 12px;
     color: rgba(248, 248, 248, 0.55);
 

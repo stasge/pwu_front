@@ -18,6 +18,16 @@
   font-display: swap;
 }
 
+// Лише цифри з VollkornSC: на ринку стоїть першим перед Candara, тож числа — VollkornSC, текст — Candara
+@font-face {
+  font-family: 'MarketDigits';
+  src: url('@/assets/fonts/VollkornSC-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
 // Vollkorn SC SemiBold (600) — верхній рядок хедера. Файли з @fontsource/vollkorn-sc (SIL OFL), лише кирилиця й латиниця
 @font-face {
   font-family: 'VollkornSC';
