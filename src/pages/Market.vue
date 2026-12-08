@@ -266,7 +266,7 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
     &__subtitle {
         max-width: 520px;
         margin: 14px 0 0;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 16px;
         line-height: 1.5;
         color: rgba(248, 248, 248, 0.8);
@@ -305,7 +305,7 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         }
 
         span {
-            font-family: "Candara", sans-serif;
+            font-family: "MarketDigits", "Candara", sans-serif;
             font-size: 14px;
             color: rgba(248, 248, 248, 0.6);
         }

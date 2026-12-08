@@ -31,7 +31,7 @@ withDefaults(defineProps<{ label: string; direction?: 'down' | 'right'; expanded
     background: none;
     // спокійніший за золоті заголовки «Продає / Скуповує», щоб не сперечатися з ними
     color: rgba(248, 248, 248, 0.55);
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 13px;
     line-height: normal;
     transition: color 0.2s ease;

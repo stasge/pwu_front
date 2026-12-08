@@ -98,7 +98,7 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
         text-align: left;
 
         span {
-            font-family: "Candara", sans-serif;
+            font-family: "MarketDigits", "Candara", sans-serif;
             font-size: 13px;
             color: rgba(248, 248, 248, 0.45);
         }
@@ -119,7 +119,7 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
 
     &__empty {
         margin: 0;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 14px;
         color: rgba(248, 248, 248, 0.5);
         text-align: left;
@@ -213,7 +213,7 @@ const items = computed(() => [...(stats.value?.top_items ?? [])]
         gap: 2px;
         flex: 1;
         min-width: 0;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
     }
 
     // назва в один рядок (повна — у підказці при наведенні)

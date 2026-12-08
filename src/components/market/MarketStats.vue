@@ -129,7 +129,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
         flex-direction: column;
         gap: 8px;
         padding: 24px 30px !important;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 14px;
 
         b {
@@ -145,7 +145,7 @@ const hourlyBars = computed<Bar[]>(() => (stats.value?.hourly ?? []).map(hour =>
 }
 
 .top {
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 15px;
     font-variant-numeric: tabular-nums;
 

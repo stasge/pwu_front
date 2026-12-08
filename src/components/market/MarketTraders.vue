@@ -95,7 +95,7 @@ const formatShare = (share: number) => `${share < 0.1 ? '<0,1' : share.toFixed(1
 
 .rating {
     margin-top: 10px;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 15px;
     font-variant-numeric: tabular-nums;
 

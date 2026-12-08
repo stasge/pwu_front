@@ -16,7 +16,7 @@ withDefaults(defineProps<{ text?: string; compact?: boolean }>(), { text: 'За�
     justify-content: center;
     gap: 14px;
     padding: 30px 0 10px;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 16px;
     color: rgba(248, 248, 248, 0.7);
 

@@ -413,7 +413,7 @@ const retry = () => {
         border-radius: 10px;
         background: none;
         color: #f8f8f8;
-        font-family: "Candara", sans-serif;
+        font-family: "MarketDigits", "Candara", sans-serif;
         font-size: 15px;
         text-align: right;
         font-variant-numeric: tabular-nums;
@@ -598,7 +598,7 @@ const retry = () => {
 
 .offers__none {
     margin: 0;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 14px;
 }
 
@@ -606,7 +606,7 @@ const retry = () => {
     display: flex;
     flex-direction: column;
     align-self: start;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 14px;
 
     &__more {
@@ -654,7 +654,7 @@ const retry = () => {
 
 .history {
     min-width: 0;
-    font-family: "Candara", sans-serif;
+    font-family: "MarketDigits", "Candara", sans-serif;
     font-size: 14px;
 
     &__title {
