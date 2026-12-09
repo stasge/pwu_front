@@ -21,6 +21,8 @@ export interface DonatePayment {
 export interface DonateInfo {
     enabled: boolean
     uah_per_gold: string
+    // банк кілька хвилин не віддає виписки: платежі зарахуються із запізненням
+    bank_delayed?: boolean
     payments: DonatePayment[]
 }
 

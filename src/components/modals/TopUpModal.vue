@@ -52,6 +52,9 @@ const qrLink = ref('')
 
 const accounts = computed(() => (userStore.user?.game_user ?? []).filter(a => !a.is_deleted && a.id_game > 0))
 const purpose = computed(() => roleCode.value ? `${DONATE_PURPOSE_PREFIX} ${roleCode.value.code}` : '')
+// банк не віддає виписки довше кількох хвилин (pwu_back: bank_delayed)
+const BANK_DELAY_TEXT = 'Банк тимчасово затримує виписки, тому голда надійде із запізненням. Платіж не загубиться: '
+    + 'його буде зараховано автоматично, щойно банк відновить роботу.'
 const uahPerGold = computed(() => (info.value?.uah_per_gold ?? '3').replace(/\.00$/, ''))
 
 const title = computed(() => ({
@@ -413,6 +416,14 @@ defineExpose({ showDia })
 
                         <!-- 3. Оплата -->
                         <template v-else-if="view === 'pay' && roleCode">
+                            <div v-if="info?.bank_delayed" class="tu__support tu__support--delay" role="status">
+                                <i class="pi pi-clock"></i>
+                                <div>
+                                    <p class="tu__support-title">Зарахування затримується</p>
+                                    <p>{{ BANK_DELAY_TEXT }}</p>
+                                </div>
+                            </div>
+
                             <section class="tu__pay">
                                 <div class="tu__qr">
                                     <a v-if="qrImage" :href="qrLink" target="_blank" rel="noopener noreferrer" title="Відкрити в застосунку банку">
@@ -456,7 +467,11 @@ defineExpose({ showDia })
                                     <i class="pi pi-wallet"></i>
                                     {{ uahPerGold }} грн = 1 голда.
                                 </p>
-                                <p v-if="info?.enabled">
+                                <p v-if="info?.bank_delayed">
+                                    <i class="pi pi-clock"></i>
+                                    Зараз голда надходить із запізненням через затримку банку.
+                                </p>
+                                <p v-else-if="info?.enabled">
                                     <i class="pi pi-bolt"></i>
                                     Голда зараховується автоматично, щойно платіж надійде на рахунок (зазвичай до 10 хвилин).
                                 </p>
@@ -477,7 +492,14 @@ defineExpose({ showDia })
 
                         <!-- Історія -->
                         <template v-else-if="view === 'history'">
-                            <div class="tu__support tu__support--history">
+                            <div v-if="info?.bank_delayed" class="tu__support tu__support--delay" role="status">
+                                <i class="pi pi-clock"></i>
+                                <div>
+                                    <p class="tu__support-title">Зарахування затримується</p>
+                                    <p>{{ BANK_DELAY_TEXT }}</p>
+                                </div>
+                            </div>
+                            <div v-else class="tu__support tu__support--history">
                                 <i class="pi pi-info-circle"></i>
                                 <div>
                                     <p class="tu__support-title">Не бачите свого платежу?</p>
@@ -1082,6 +1104,10 @@ defineExpose({ showDia })
             color: #f8f8f8;
             font-weight: 700;
         }
+    }
+
+    &__support--delay {
+        margin-bottom: 14px;
     }
 
     &__support--history {
