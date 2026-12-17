@@ -363,11 +363,38 @@ for (let s = 0; s < sheets; s++) {
     fs.writeFileSync(path.join(OUT, 'icons', `${s}.png`), png);
 }
 
-const json = JSON.stringify({ tile: [tw, th], cols: SHEET_COLS, perSheet, items });
+// ---- items with a page on db.valor.in.ua (https://github.com/dmytro-vorobei/valor-pw-database):
+// it makes /item/{id} for these lists (getItemByIdRoutes), skipping weapons, armor and jewelry of a few
+// service major types (SKIP_TYPE_IDS). Kept as [from, to] id ranges of catalog items.
+const DB_LISTS = ['WEAPON', 'ARMOR', 'DECORATION', 'TASKMATTER', 'TASKNORMALMATTER', 'STONE', 'ELEMENT', 'MATERIAL',
+    'TASKDICE', 'SKILLTOME', 'FLYSWORD', 'MEDICINE', 'AUTOHP', 'AUTOMP', 'FASHION', 'PET', 'PET_EGG', 'PET_FOOD',
+    'DOUBLE_EXP', 'TRANSMITSCROLL', 'REFINE_TICKET', 'SKILLMATTER', 'REVIVESCROLL', 'BIBLE', 'FACEPILL', 'DAMAGERUNE',
+    'FIREWORKS'].map((t) => `${t}_ESSENCE`);
+const DB_SKIP_MAJOR = new Set(['291', '23749', '25333', '21213']);
+const dbIds = new Set();
+for (const t of DB_LISTS) {
+    const l = listOf(t);
+    if (l < 0) continue;
+    const typed = cfg.lists[l].fields.includes('id_major_type') && ['WEAPON_ESSENCE', 'ARMOR_ESSENCE', 'DECORATION_ESSENCE'].includes(t);
+    elements.names(l).forEach((n, i) => {
+        const id = String(n.id);
+        if (!(id in items)) return;
+        if (typed && DB_SKIP_MAJOR.has(String(value(l, i, 'id_major_type')))) return;
+        dbIds.add(Number(id));
+    });
+}
+const db = [];
+for (const id of [...dbIds].sort((x, y) => x - y)) {
+    const last = db[db.length - 1];
+    if (last && last[1] === id - 1) last[1] = id;
+    else db.push([id, id]);
+}
+
+const json = JSON.stringify({ tile: [tw, th], cols: SHEET_COLS, perSheet, items, db });
 hash.update(json);
 hash.update(info);
 hash.update(filterInfo);
 const v = hash.digest('hex').slice(0, 10);
-fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v, tile: [tw, th], cols: SHEET_COLS, perSheet, items }));
+fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v, tile: [tw, th], cols: SHEET_COLS, perSheet, items, db }));
 
 console.log(`${count} items, ${usedTiles.size} icons in ${sheets} sheets -> ${path.relative(process.cwd(), OUT)} (v=${v})`);

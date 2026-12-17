@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import DbName from '@/components/market/DbName.vue';
 import MarketSearch from '@/components/market/MarketSearch.vue';
 import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
@@ -182,7 +183,7 @@ const noun = computed(() => props.kind === 'stalls'
                         <ul>
                             <li v-for="item of itemsOf(card, side)" :key="item.pos">
                                 <ItemIcon :id="item.item_id" :size="24" />
-                                <span class="owner__item"><ItemCopyTip :id="item.item_id" :copies="item.item_data ? [{ item_id: item.item_id, item_data: item.item_data, price: item.price, count: item.count }] : []">{{ itemName(item.item_id) }}</ItemCopyTip></span>
+                                <span class="owner__item"><DbName :id="item.item_id"><ItemCopyTip :id="item.item_id" :copies="item.item_data ? [{ item_id: item.item_id, item_data: item.item_data, price: item.price, count: item.count }] : []">{{ itemName(item.item_id) }}</ItemCopyTip></DbName></span>
                                 <span class="m-muted">×{{ formatPrice(item.count) }}</span>
                                 <span class="m-price">
                                     <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(item.price)">{{ formatPrice(item.price) }}</span>
@@ -267,6 +268,12 @@ const noun = computed(() => props.kind === 'stalls'
             column-gap: 10px;
             width: 100%;
             list-style: none;
+
+            // на телефоні кількість і ціна без запасу ширини: решту рядка займає назва
+            @media (max-width: 767px) {
+                grid-template-columns: auto minmax(0, 1fr) auto auto;
+                column-gap: 8px;
+            }
         }
 
         li {

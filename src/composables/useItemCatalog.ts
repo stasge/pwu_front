@@ -15,6 +15,9 @@ export interface IconSprite {
 /** кольори назв предметів за номером з item_color.txt клієнта — таблиця з elementclient.exe */
 export const NAME_COLORS = ['#ffffff', '#8080ff', '#ffdc50', '#aa32ff', '#ff6000', '#ffffff', '#b0b0b0', '#00ffae', '#ff0000']
 
+/** база даних сервера (github.com/dmytro-vorobei/valor-pw-database) */
+const DB_URL = 'https://db.valor.in.ua'
+
 // Один файл на весь сайт: завантажується при першому використанні й лишається в пам'яті
 const catalog = ref<ItemCatalogFile | null>(null)
 let loading: Promise<void> | null = null
@@ -54,6 +57,22 @@ export function useItemCatalog() {
         }
     }
 
+    /** сторінка предмета на db.valor.in.ua; null — там такого предмета немає */
+    const dbUrl = (id: number): string | null => {
+        const ranges = catalog.value?.db
+        if (!ranges) return null
+        let lo = 0
+        let hi = ranges.length - 1
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1
+            const [from, to] = ranges[mid]
+            if (id < from) hi = mid - 1
+            else if (id > to) lo = mid + 1
+            else return `${DB_URL}/item/${id}`
+        }
+        return null
+    }
+
     /** id предметів, у назві яких є запит (без урахування регістру) */
     const searchIds = (query: string) => {
         const q = query.trim().toLowerCase()
@@ -65,5 +84,5 @@ export function useItemCatalog() {
         return out
     }
 
-    return { catalog, itemName, itemColor, itemIcon, searchIds }
+    return { catalog, itemName, itemColor, itemIcon, searchIds, dbUrl }
 }

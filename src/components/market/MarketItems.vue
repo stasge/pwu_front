@@ -6,6 +6,7 @@ import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
 import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import DbLink from '@/components/market/DbLink.vue';
 import MarketFilters from '@/components/market/MarketFilters.vue';
 import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
@@ -315,6 +316,12 @@ watch(openedId, async (id) => {
 const toggle = (key: string) => {
     openedKey.value = openedKey.value === key ? null : key
 }
+/** Enter і пробіл на самому рядку (не на посиланні в ньому) — як у кнопки */
+const onRowKey = (e: KeyboardEvent, key: string) => {
+    if (e.target !== e.currentTarget) return
+    e.preventDefault()
+    toggle(key)
+}
 
 // Пропозиції розкритого предмета: перші OFFERS_LIMIT, решта під «Показати ще»
 const OFFERS_LIMIT = 5
@@ -440,10 +447,21 @@ const retry = () => {
             <div v-for="group of visible" :key="group.key" class="items__group" :class="{ 'items__group--open': openedKey === group.key }">
                 <div class="items__line">
                     <FavoriteStar :id="group.item_id" :name="group.name" class="items__star" />
-                    <button type="button" class="items__row" :aria-expanded="openedKey === group.key" @click="toggle(group.key)">
+                    <!-- div з роллю кнопки, а не button: під назвою розгорнутого рядка стоїть посилання на базу -->
+                    <div
+                        role="button"
+                        tabindex="0"
+                        class="items__row"
+                        :aria-expanded="openedKey === group.key"
+                        @click="toggle(group.key)"
+                        @keydown.enter.space="onRowKey($event, group.key)"
+                    >
                         <span class="items__name">
                             <ItemIcon :id="group.item_id" />
-                            <ItemCopyTip :id="group.item_id" :copies="groupCopies(group)" hover-only show-count>{{ group.name }}</ItemCopyTip>
+                            <span class="items__title">
+                                <ItemCopyTip :id="group.item_id" :copies="groupCopies(group)" hover-only show-count>{{ group.name }}</ItemCopyTip>
+                                <DbLink v-if="openedKey === group.key" :id="group.item_id" label="Предмет у базі даних" />
+                            </span>
                         </span>
                         <template v-if="group.offers.length">
                             <span class="m-price" data-label="Ціна:">
@@ -454,7 +472,7 @@ const retry = () => {
                             <span data-label="Пропозицій:">{{ group.offers.length }}</span>
                         </template>
                         <span v-else class="items__absent">{{ side === 'sell' ? 'Зараз ніхто не продає' : 'Зараз ніхто не скуповує' }}</span>
-                    </button>
+                    </div>
                 </div>
 
                 <div v-if="openedKey === group.key" class="items__details">
@@ -592,7 +610,12 @@ const retry = () => {
 
         &:nth-child(odd) { background: rgba(0, 0, 0, 0.4); }
 
-        > .items__row:hover { background: rgba(248, 248, 248, 0.05); }
+        .items__row[role="button"] {
+            cursor: pointer;
+            outline: none;
+
+            &:focus-visible { box-shadow: inset 0 0 0 1px rgba(251, 210, 152, 0.5); }
+        }
 
         &--open {
             background: rgba(251, 210, 152, 0.06) !important;
@@ -608,6 +631,14 @@ const retry = () => {
         font-size: 16px;
 
         span:last-child { overflow-wrap: anywhere; }
+    }
+
+    &__title {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        min-width: 0;
     }
 
     &__details {
