@@ -247,6 +247,10 @@ const nameRef = (text) => {
     if (!filterNameIndex.has(name)) { filterNameIndex.set(name, filterNames.length); filterNames.push(name); }
     return filterNameIndex.get(name) + 1;
 };
+// renames of names that other lists use too: only in the given type list
+const LIST_RENAMES = {
+    FASHION_MAJOR_TYPE: { 'Чоботи': 'Взуття' }, // "Чоботи" is also a material sub type (boot forms)
+};
 // type list of a record: "<X>_MAJOR_TYPE" by id_major_type, "<X>_SUB_TYPE" (or GOBLIN_EQUIP_TYPE) by id_sub_type / id_type
 const typeName = (t, field, i, l) => {
     const id = value(l, i, field);
@@ -256,7 +260,9 @@ const typeName = (t, field, i, l) => {
     for (const name of lists) {
         const tl = listOf(name);
         const at = tl >= 0 ? elements.indexOfId(tl, id) : null;
-        if (at !== null) return nameRef(value(tl, at, 'Name'));
+        if (at === null) continue;
+        const raw = String(value(tl, at, 'Name') ?? '').trim();
+        return nameRef(LIST_RENAMES[name]?.[raw] ?? raw);
     }
     return 0;
 };
