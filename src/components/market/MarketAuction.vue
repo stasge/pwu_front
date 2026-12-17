@@ -5,6 +5,7 @@ import { computed, ref, watch } from 'vue';
 import Pagination from '@/components/base/Pagination.vue';
 import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import DbName from '@/components/market/DbName.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import MarketSearch from '@/components/market/MarketSearch.vue';
 import SortHead from '@/components/market/SortHead.vue';
@@ -100,7 +101,7 @@ watch(totalPages, (total) => {
             <div v-for="lot of visible" :key="lot.id" class="m-table__row">
                 <p class="m-table__main">
                     <ItemIcon :id="lot.item_id" />
-                    <ItemCopyTip :id="lot.item_id" :copies="lot.item_data ? [{ item_id: lot.item_id, item_data: lot.item_data, price: lot.buyout || lot.bid, count: lot.count }] : []">{{ itemName(lot.item_id) }}</ItemCopyTip>
+                    <DbName :id="lot.item_id"><ItemCopyTip :id="lot.item_id" :copies="lot.item_data ? [{ item_id: lot.item_id, item_data: lot.item_data, price: lot.buyout || lot.bid, count: lot.count }] : []">{{ itemName(lot.item_id) }}</ItemCopyTip></DbName>
                 </p>
                 <p data-label="Кількість:">{{ formatPrice(lot.count) }}</p>
                 <p data-label="Поточна ставка:" class="m-price">

@@ -195,4 +195,6 @@ export interface ItemCatalogFile {
     perSheet: number
     /** id -> [назва, номер іконки, номер кольору назви з item_color.txt (немає — білий)] */
     items: Record<string, [string, number | null, number?]>
+    /** діапазони id [від, до] предметів, що мають сторінку на db.valor.in.ua */
+    db?: [number, number][]
 }

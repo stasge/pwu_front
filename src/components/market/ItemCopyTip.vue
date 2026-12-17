@@ -35,7 +35,14 @@ const described = computed(() => props.copies
 
 const active = computed(() => described.value.length > 0)
 const refine = computed(() => refineRange(described.value.map(e => e.copy)))
-const { itemColor } = useItemCatalog()
+const { itemColor, dbUrl } = useItemCatalog()
+/** сторінка предмета в базі — посилання внизу підказки, коли її відкрито дотиком чи клавішею */
+const db = computed(() => {
+    const id = props.id ?? props.copies[0]?.item_id
+    return id == null ? null : dbUrl(id)
+})
+/** як відкрито: наведенням (тоді підказку не натиснути) чи дотиком/клавішею */
+const byTap = ref(false)
 /** колір назви як у грі: для розібраного екземпляра — з його опису (враховує властивості), інакше з item_color.txt */
 const color = computed(() => {
     const own = described.value[0]?.d.nameColor
@@ -62,7 +69,8 @@ const place = () => {
     pos.value = { left, top: Math.max(gap, top) }
 }
 
-const show = async () => {
+const show = async (tap = false) => {
+    byTap.value = tap
     if (open.value || !active.value) return
     open.value = true
     window.addEventListener('scroll', hide, { capture: true, passive: true })
@@ -81,16 +89,32 @@ function hide() {
 }
 
 function outside(e: PointerEvent) {
-    if (!trigger.value?.contains(e.target as Node)) hide()
+    const target = e.target as Node
+    if (!trigger.value?.contains(target) && !tip.value?.contains(target)) hide()
 }
+
+/** натиск на посилання в підказці забирає фокус з назви — тоді не ховати, доки посилання не спрацює */
+let pressingTip = false
+const onTipDown = () => { pressingTip = true }
+const onBlur = () => {
+    if (pressingTip) { pressingTip = false; return }
+    hide()
+}
+
+/** назва всередині посилання на базу (DbName): мишею клік веде за посиланням, дотик відкриває підказку */
+let pointer = ''
+const onDown = (e: PointerEvent) => { pointer = e.pointerType }
 
 // миша — наведення; дотик — перемикання по кліку (крім hoverOnly)
 const onEnter = (e: PointerEvent) => { if (e.pointerType === 'mouse') show() }
 const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') hide() }
 const onClick = (e: Event) => {
     if (props.hoverOnly) return
+    const inLink = !!trigger.value?.closest('a')
+    if (inLink && e.type === 'click' && pointer === 'mouse') return
     e.stopPropagation()
-    open.value ? hide() : show()
+    if (inLink) e.preventDefault()
+    open.value && byTap.value ? hide() : (hide(), show(true))
 }
 
 onBeforeUnmount(hide)
@@ -111,10 +135,11 @@ onBeforeUnmount(hide)
         @keydown.enter.prevent="onClick"
         @keydown.space.prevent="onClick"
         @keydown.esc="hide"
-        @blur="hide"
+        @blur="onBlur"
+        @pointerdown="onDown"
     ><span class="copy-tip__name"><slot /></span><span v-if="refine" class="copy-tip__refine">{{ refine }}</span><span v-if="showCount && described.length > 1" class="copy-tip__count">×{{ described.length }}</span></span>
     <Teleport to="body">
-        <div v-if="open" ref="tip" class="copy-tip" role="tooltip" :style="{ left: `${pos.left}px`, top: `${pos.top}px` }">
+        <div v-if="open" ref="tip" class="copy-tip" role="tooltip" @pointerdown="onTipDown" :style="{ left: `${pos.left}px`, top: `${pos.top}px` }">
             <p v-if="failed" class="copy-tip__muted">Не вдалося завантажити довідник предметів.</p>
             <template v-else>
                 <section v-for="(entry, i) of shown" :key="i" class="copy-tip__card">
@@ -127,6 +152,7 @@ onBeforeUnmount(hide)
                     </ul>
                 </section>
                 <p v-if="hidden" class="copy-tip__muted">І ще {{ hidden }}</p>
+                <a v-if="byTap && db" :href="db" target="_blank" rel="noopener" class="copy-tip__db" @click="hide">Предмет у базі даних ↗</a>
             </template>
         </div>
     </Teleport>
@@ -204,6 +230,15 @@ onBeforeUnmount(hide)
     margin-right: 4px;
     border-radius: 4px;
     vertical-align: -0.2em;
+}
+
+.copy-tip__db {
+    align-self: flex-start;
+    padding: 4px 0 2px;
+    color: #fbd298;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    pointer-events: auto;
 }
 
 .copy-tip__muted {
