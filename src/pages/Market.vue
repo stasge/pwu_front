@@ -173,7 +173,7 @@ const summary = computed(() => status.value && [
                 </button>
             </div>
 
-            <MarketItems v-if="tab === 'items'" v-model:query="itemsQuery" @open-owner="openOwner" />
+            <MarketItems v-if="tab === 'items'" v-model:query="itemsQuery" @open-owner="openOwner" @open-auction="setTab('auction')" />
             <MarketOwners v-else-if="tab === 'stalls'" key="stalls" v-model:focus-roleid="focus.stalls" kind="stalls" />
             <MarketOwners v-else-if="tab === 'shops'" key="shops" v-model:focus-roleid="focus.shops" kind="shops" />
             <MarketAuction v-else-if="tab === 'auction'" />

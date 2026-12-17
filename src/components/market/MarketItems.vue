@@ -1,4 +1,4 @@
-<!-- Вкладка «Товари»: що продають і скуповують просто зараз у котах і комісійних магазинах, згруповано за предметом. -->
+<!-- Вкладка «Товари»: що продають і скуповують просто зараз у котах, комісійних магазинах і на аукціоні, згруповано за предметом. -->
 <script setup lang="ts">
 import Corners from '@/components/base/Corners.vue';
 import { computed, ref, watch } from 'vue';
@@ -6,6 +6,7 @@ import Pagination from '@/components/base/Pagination.vue';
 import FavoriteStar from '@/components/market/FavoriteStar.vue';
 import ItemCopyTip from '@/components/market/ItemCopyTip.vue';
 import ItemIcon from '@/components/market/ItemIcon.vue';
+import MarketFilters from '@/components/market/MarketFilters.vue';
 import MoreButton from '@/components/market/MoreButton.vue';
 import MarketLoader from '@/components/market/MarketLoader.vue';
 import MarketSearch from '@/components/market/MarketSearch.vue';
@@ -15,37 +16,52 @@ import SourceIcon from '@/components/market/SourceIcon.vue';
 import SortSelect from '@/components/market/SortSelect.vue';
 import StallPlace from '@/components/market/StallPlace.vue';
 import SyncBadge from '@/components/market/SyncBadge.vue';
+import { useGoodsFilter } from '@/composables/useGoodsFilter';
 import { useItemCatalog } from '@/composables/useItemCatalog';
 import { useItemRefine } from '@/composables/useItemRefine';
 import { useLivePart } from '@/composables/useLivePart';
 import { useMarketFavorites } from '@/composables/useMarketFavorites';
 import { useTableSort } from '@/composables/useTableSort';
 import { getItemStats } from '@/market/api';
-import { amountClass, formatPrice, roleName } from '@/market/format';
-import type { Good, ItemCopy, ItemStats, Shop, Stall, StallSide } from '@/market/types';
+import { amountClass, formatLeft, formatPrice, roleName } from '@/market/format';
+import {
+    CATEGORY_LABELS, CLASS_OPTIONS, COLOR_OPTIONS, GENDER_OPTIONS, emptyRange, hasCopyFilter, inRange, isRangeSet, matchFacts, matchOffer,
+    type FilterGroup, type GoodsFilter, type Range,
+} from '@/market/goodsFilter';
+import type { Good, ItemCopy, ItemStats, Lot, Shop, Stall, StallSide } from '@/market/types';
 
 const PAGE_SIZE = 15
 
-type Source = 'stalls' | 'shops'
+type Source = 'stalls' | 'shops' | 'auction'
 
 interface Offer {
     source: Source
     roleid: number
     owner: string
-    /** вивіска кота / «Комісійний магазин» */
+    /** вивіска кота / «Комісійний магазин» / «Лот аукціону» */
     title: string
-    /** кіт (для координат), для магазину null */
+    /** кіт (для координат), для магазину й аукціону null */
     stall: Stall | null
+    /** лот аукціону; item для нього — той самий лот із ціною за 1 шт. */
+    lot: Lot | null
+    /** у лоту немає викупу: ціна — поточна ставка, її ще можуть перебити */
+    bid: boolean
     item: Good
 }
 
-/** Пропозиції одного власника (кіт або комісійка) на один предмет, зведені в рядок: кількість сумується, ціна — від і до. */
+/**
+ * Пропозиції одного власника (кіт або комісійка) на один предмет, зведені в рядок: кількість сумується, ціна — від і до.
+ * Кожен лот аукціону — окремим рядком.
+ */
 interface OwnerOffer {
+    key: string
     source: Source
     roleid: number
     owner: string
     title: string
     stall: Stall | null
+    lot: Lot | null
+    bid: boolean
     count: number
     minPrice: number
     maxPrice: number
@@ -60,17 +76,26 @@ interface ItemGroup {
     name: string
     /** по рядку на кожного власника в кожному джерелі */
     offers: OwnerOffer[]
-    /** найкраща для гравця ціна: мінімальна на продажу, максимальна на скупці */
+    /** найкраща для гравця ціна: мінімальна на продажу, максимальна на скупці; ставки аукціону — лише якщо інших цін немає */
     best: number
+    /** best — ставка аукціону (твердої ціни немає) */
+    bidOnly?: boolean
     total: number
 }
 
-const emit = defineEmits<{ (e: 'open-owner', tab: Source, roleid: number): void }>()
+const emit = defineEmits<{
+    (e: 'open-owner', tab: 'stalls' | 'shops', roleid: number): void
+    (e: 'open-auction'): void
+}>()
 
 const stalls = useLivePart<Stall>('stalls')
 const shops = useLivePart<Shop>('shops')
+const auction = useLivePart<Lot>('auction')
 const { itemName, searchIds } = useItemCatalog()
-const { hasDetails } = useItemRefine()
+const { hasDetails, describeOf } = useItemRefine()
+const goodsFilter = useGoodsFilter()
+const { filter } = goodsFilter
+const filtersOpen = ref(false)
 
 /** усі екземпляри предмета з item_data в усіх власників — для підказки на назві рядка */
 const groupCopies = (group: ItemGroup) => group.offers.flatMap(offer => offer.copies)
@@ -94,15 +119,21 @@ const openedKey = ref<string | null>(null)
 /** id предмета розкритого рядка — для історії цін */
 const openedId = computed(() => openedKey.value == null ? null : Number(openedKey.value.split('#')[0]))
 
-const loaded = computed(() => !!stalls.part.value || !!shops.part.value)
-const failed = computed(() => !loaded.value && stalls.error.value && shops.error.value)
-// для позначки свіжості — найстаріший із двох списків
+const parts = [stalls, shops, auction]
+const loaded = computed(() => parts.some(p => !!p.part.value))
+const failed = computed(() => !loaded.value && parts.every(p => p.error.value))
+// для позначки свіжості — найстаріший зі списків
 const age = computed(() => {
-    const ages = [stalls.age.value, shops.age.value].filter((a): a is number => a != null)
+    const ages = parts.map(p => p.age.value).filter((a): a is number => a != null)
     return ages.length ? Math.max(...ages) : null
 })
-const stale = computed(() => stalls.isStale.value || shops.isStale.value)
-const cut = computed(() => !!stalls.part.value?.more || !!shops.part.value?.more)
+const stale = computed(() => parts.some(p => p.isStale.value))
+const cut = computed(() => parts.some(p => !!p.part.value?.more))
+const nextIn = computed(() => Math.max(...parts.map(p => p.nextIn.value)))
+const liveError = computed(() => parts.some(p => p.error.value))
+
+/** секунд до кінця лоту зараз */
+const lotLeft = (lot: Lot) => lot.left - auction.sinceSnapshot.value
 
 const offers = computed<Offer[]>(() => [
     ...(stalls.part.value?.list ?? []).flatMap(stall => stall.items.map(item => ({
@@ -111,6 +142,8 @@ const offers = computed<Offer[]>(() => [
         owner: roleName(stall.name, stall.roleid),
         title: stall.title || 'Без вивіски',
         stall,
+        lot: null,
+        bid: false,
         item,
     }))),
     ...(shops.part.value?.list ?? []).flatMap(shop => shop.items.map(item => ({
@@ -119,32 +152,59 @@ const offers = computed<Offer[]>(() => [
         owner: roleName(shop.name, shop.roleid),
         title: 'Комісійний магазин',
         stall: null,
+        lot: null,
+        bid: false,
         item,
     }))),
+    // аукціон: ціна за весь лот -> за 1 шт.; без викупу — поточна ставка
+    ...(auction.part.value?.list ?? []).filter(lot => lot.count > 0 && lotLeft(lot) > 0).map(lot => ({
+        source: 'auction' as const,
+        roleid: lot.seller,
+        owner: roleName(lot.seller_name, lot.seller),
+        title: 'Лот аукціону',
+        stall: null,
+        lot,
+        bid: !lot.buyout,
+        item: {
+            side: 'sell' as const,
+            pos: lot.id,
+            item_id: lot.item_id,
+            count: lot.count,
+            price: Math.round((lot.buyout || lot.bid) / lot.count),
+            item_data: lot.item_data,
+        },
+    })),
 ])
 
-const groups = computed(() => {
+/** рядки списку з позицій, що підходять під умови фільтра до позицій (джерело, ціна, екземпляр) */
+const buildGroups = (f: GoodsFilter) => {
     const byItem = new Map<string, ItemGroup>()
+    const byCopy = hasCopyFilter(f)
     for (const offer of offers.value) {
         const { item } = offer
         if (item.side !== side.value) continue
+        if (!matchOffer(offer.source, item.price, byCopy ? describeOf(item.item_id, item.item_data) : null, f)) continue
         // екземпляр із підказкою (своя заточка, камені) — окремим рядком
         const single = !!item.item_data && hasDetails({ item_id: item.item_id, item_data: item.item_data })
         const key = single ? `${item.item_id}#${offer.source}-${offer.roleid}-${item.pos}` : String(item.item_id)
         let group = byItem.get(key)
         if (!group) {
-            group = { key, item_id: item.item_id, name: itemName(item.item_id), offers: [], best: item.price, total: 0 }
+            group = { key, item_id: item.item_id, name: itemName(item.item_id), offers: [], best: Number.NaN, total: 0 }
             byItem.set(key, group)
         }
-        // кілька позицій одного предмета в того самого власника — один рядок
-        let owned = group.offers.find(o => o.source === offer.source && o.roleid === offer.roleid)
+        // кілька позицій одного предмета в того самого власника — один рядок; лот аукціону — завжди окремо
+        const ownerKey = offer.lot ? `auction-${offer.lot.id}` : `${offer.source}-${offer.roleid}`
+        let owned = group.offers.find(o => o.key === ownerKey)
         if (!owned) {
             owned = {
+                key: ownerKey,
                 source: offer.source,
                 roleid: offer.roleid,
                 owner: offer.owner,
                 title: offer.title,
                 stall: offer.stall,
+                lot: offer.lot,
+                bid: offer.bid,
                 count: 0,
                 minPrice: item.price,
                 maxPrice: item.price,
@@ -157,14 +217,36 @@ const groups = computed(() => {
         owned.minPrice = Math.min(owned.minPrice, item.price)
         owned.maxPrice = Math.max(owned.maxPrice, item.price)
         group.total += item.count
-        group.best = side.value === 'sell' ? Math.min(group.best, item.price) : Math.max(group.best, item.price)
+        if (!offer.bid) {
+            const best = Number.isNaN(group.best) ? item.price : group.best
+            group.best = side.value === 'sell' ? Math.min(best, item.price) : Math.max(best, item.price)
+        }
     }
     for (const group of byItem.values()) {
-        // продаж — від найдешевшого, скупка — від найдорожчого
-        group.offers.sort((a, b) => side.value === 'sell' ? a.minPrice - b.minPrice : b.maxPrice - a.maxPrice)
+        // ставку показуємо, лише коли твердої ціни немає
+        if (Number.isNaN(group.best)) {
+            group.best = Math.min(...group.offers.map(o => o.minPrice))
+            group.bidOnly = true
+        }
+        // продаж — від найдешевшого, скупка — від найдорожчого; ставки аукціону — після твердих цін
+        group.offers.sort((a, b) => Number(a.bid) - Number(b.bid)
+            || (side.value === 'sell' ? a.minPrice - b.minPrice : b.maxPrice - a.maxPrice))
     }
     return [...byItem.values()]
-})
+}
+
+const groups = computed(() => buildGroups(filter.value))
+
+/** для лічильників у вікні фільтрів: рядки за чернеткою */
+const groupsFor = (f: GoodsFilter): FilterGroup[] => buildGroups(f)
+
+/** чи підходить рядок під умови до предмета й кількості; поки довідник вантажиться — так */
+const matchGroup = (group: ItemGroup) => {
+    const f = filter.value
+    if (group.offers.length && !inRange(group.total, f.total)) return false
+    const facts = goodsFilter.factsFor(group.item_id)
+    return !facts || matchFacts(facts, f)
+}
 
 const filtered = computed(() => {
     const query = search.value.trim()
@@ -175,6 +257,7 @@ const filtered = computed(() => {
             return found.length ? found : [{ key: String(id), item_id: id, name: itemName(id), offers: [], best: Number.NaN, total: 0 }]
         })
     }
+    list = list.filter(matchGroup)
     if (query) {
         const ids = searchIds(query)
         const lower = query.toLowerCase()
@@ -194,6 +277,10 @@ const totalPages = computed(() => Math.ceil(filtered.value.length / PAGE_SIZE))
 const visible = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
 watch([side, search, () => sort.key.value, () => sort.dir.value, onlyFavorites], () => {
+    page.value = 1
+    openedKey.value = null
+})
+watch(() => JSON.stringify(filter.value), () => {
     page.value = 1
     openedKey.value = null
 })
@@ -235,6 +322,38 @@ const allOffers = ref(false)
 watch(openedKey, () => { allOffers.value = false })
 const shownOffers = (group: ItemGroup) => allOffers.value ? group.offers : group.offers.slice(0, OFFERS_LIMIT)
 
+// ---- позначки застосованих фільтрів під панеллю: кожну можна зняти окремо
+interface FilterChip { key: string; label: string; clear: () => void }
+
+const nameList = (values: string[]) => values.join(', ')
+const rangeText = (r: Range, unit = '') => {
+    const f = (n: number) => `${formatPrice(n)}${unit}`
+    if (r.min != null && r.max != null) return r.min === r.max ? f(r.min) : `${f(r.min)}–${f(r.max)}`
+    return r.min != null ? `від ${f(r.min)}` : `до ${f(r.max!)}`
+}
+
+const filterChips = computed<FilterChip[]>(() => {
+    const f = filter.value
+    const chips: FilterChip[] = []
+    const label = <K>(options: [K, string, ...unknown[]][], values: K[]) => values.map(v => options.find(o => o[0] === v)?.[1] ?? String(v))
+    if (f.cats.length) chips.push({ key: 'cats', label: nameList(f.cats.map(c => CATEGORY_LABELS[c] ?? c)), clear: () => { f.cats = []; f.types = []; f.subs = [] } })
+    if (f.types.length) chips.push({ key: 'types', label: nameList(f.types), clear: () => { f.types = []; f.subs = [] } })
+    if (f.subs.length) chips.push({ key: 'subs', label: nameList(f.subs), clear: () => { f.subs = [] } })
+    if (f.classes.length) chips.push({ key: 'classes', label: `Клас: ${nameList(label(CLASS_OPTIONS, f.classes))}`, clear: () => { f.classes = [] } })
+    if (f.genders.length) chips.push({ key: 'genders', label: `Мода: ${nameList(label(GENDER_OPTIONS, f.genders)).toLowerCase()}`, clear: () => { f.genders = [] } })
+    if (f.colors.length) chips.push({ key: 'colors', label: `Колір: ${nameList(label(COLOR_OPTIONS, f.colors)).toLowerCase()}`, clear: () => { f.colors = [] } })
+    if (isRangeSet(f.level)) chips.push({ key: 'level', label: `Рівень ${rangeText(f.level)}`, clear: () => { f.level = emptyRange() } })
+    if (isRangeSet(f.reqLevel)) chips.push({ key: 'reqLevel', label: `Потрібен рівень ${rangeText(f.reqLevel)}`, clear: () => { f.reqLevel = emptyRange() } })
+    if (isRangeSet(f.price)) chips.push({ key: 'price', label: `Ціна ${rangeText(f.price)}`, clear: () => { f.price = emptyRange() } })
+    if (isRangeSet(f.total)) chips.push({ key: 'total', label: `Кількість ${rangeText(f.total)}`, clear: () => { f.total = emptyRange() } })
+    if (f.sources.length) chips.push({ key: 'sources', label: f.sources.map(x => ({ stalls: 'Коти', shops: 'Комісійні магазини', auction: 'Аукціон' })[x]).join(', '), clear: () => { f.sources = [] } })
+    if (f.refine != null) chips.push({ key: 'refine', label: `Заточка від +${f.refine}`, clear: () => { f.refine = null } })
+    if (f.sockets != null) chips.push({ key: 'sockets', label: `Осередків від ${f.sockets}`, clear: () => { f.sockets = null } })
+    if (f.stones) chips.push({ key: 'stones', label: 'З каменями', clear: () => { f.stones = false } })
+    if (f.bonuses != null) chips.push({ key: 'bonuses', label: `Властивостей від ${f.bonuses}`, clear: () => { f.bonuses = null } })
+    return chips
+})
+
 const retry = () => {
     stalls.load()
     shops.load()
@@ -261,8 +380,31 @@ const retry = () => {
                 <span class="fav-toggle__label">Обране</span>
                 <span v-if="favoriteIds.length" class="fav-toggle__count">{{ favoriteIds.length }}</span>
             </button>
+            <button
+                type="button"
+                class="fav-toggle filter-toggle"
+                :class="{ 'fav-toggle--active': goodsFilter.count.value }"
+                aria-haspopup="dialog"
+                @click="filtersOpen = true"
+            >
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 5h18l-7 8.5V19l-4 2v-7.5z" /></svg>
+                <span class="fav-toggle__label">Фільтри</span>
+                <span v-if="goodsFilter.count.value" class="fav-toggle__count">{{ goodsFilter.count.value }}</span>
+            </button>
             <SortSelect :columns="sort.columns" :sort-key="sort.key.value" :dir="sort.dir.value" @set="sort.set" />
-            <SyncBadge v-if="loaded" :age="age" :stale="stale" :next-in="Math.max(stalls.nextIn.value, shops.nextIn.value)" :error="stalls.error.value || shops.error.value" class="m-toolbar__sync" />
+            <SyncBadge v-if="loaded" :age="age" :stale="stale" :next-in="nextIn" :error="liveError" class="m-toolbar__sync" />
+        </div>
+
+        <div v-if="filterChips.length" class="filter-chips" aria-label="Застосовані фільтри">
+            <button
+                v-for="chip of filterChips" :key="chip.key" type="button" class="filter-chips__chip"
+                :aria-label="`Прибрати фільтр: ${chip.label}`" @click="chip.clear()"
+            >
+                {{ chip.label }}
+                <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>
+            </button>
+            <button type="button" class="m-link filter-chips__reset" @click="goodsFilter.reset()">Скинути фільтри</button>
+            <span v-if="goodsFilter.factsPending.value" class="m-muted filter-chips__wait">Завантажуємо довідник предметів...</span>
         </div>
 
         <div v-if="!loaded" class="m-state">
@@ -276,8 +418,12 @@ const retry = () => {
             <template v-if="onlyFavorites && !favoriteIds.length">
                 Обраних предметів ще немає. Натисніть зірочку біля предмета, щоб стежити за ним тут.
             </template>
+            <template v-else-if="goodsFilter.count.value">
+                <p>За цими фільтрами зараз нічого немає</p>
+                <button type="button" class="m-link" @click="filtersOpen = true">Змінити фільтри</button>
+            </template>
             <template v-else>
-                {{ search.trim() ? 'Такого предмета зараз немає ні в котах, ні в комісійних магазинах' : 'Зараз немає жодної пропозиції' }}
+                {{ search.trim() ? 'Такого предмета зараз немає ні в котах, ні в комісійних магазинах, ні на аукціоні' : 'Зараз немає жодної пропозиції' }}
             </template>
         </div>
         <div v-else class="items">
@@ -302,6 +448,7 @@ const retry = () => {
                         <template v-if="group.offers.length">
                             <span class="m-price" data-label="Ціна:">
                                 <img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(group.best)">{{ formatPrice(group.best) }}</span>
+                                <span v-if="group.bidOnly" class="bid-mark" title="Ставка на аукціоні: викупу немає, її ще можуть перебити">ставка</span>
                             </span>
                             <span data-label="Кількість:">{{ formatPrice(group.total) }}</span>
                             <span data-label="Пропозицій:">{{ group.offers.length }}</span>
@@ -313,14 +460,19 @@ const retry = () => {
                 <div v-if="openedKey === group.key" class="items__details">
                     <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
                     <div v-else class="offers">
-                        <div v-for="offer of shownOffers(group)" :key="`${offer.source}-${offer.roleid}`" class="offers__row">
+                        <div v-for="offer of shownOffers(group)" :key="offer.key" class="offers__row">
                             <div class="offers__stall">
-                                <button type="button" class="m-link" @click="emit('open-owner', offer.source, offer.roleid)">
+                                <button v-if="offer.source === 'auction'" type="button" class="m-link" @click="emit('open-auction')">
+                                    {{ offer.title }}
+                                </button>
+                                <button v-else type="button" class="m-link" @click="emit('open-owner', offer.source, offer.roleid)">
                                     {{ offer.title }}
                                 </button>
                                 <span class="m-muted">
                                     <SourceIcon :source="offer.source" :size="16" with-label class="offers__source" /><span class="offers__sep">·</span>
                                     {{ offer.owner }}<template v-if="offer.stall"> · <StallPlace :stall="offer.stall" /></template>
+                                    <template v-if="offer.lot"> · ще {{ formatLeft(lotLeft(offer.lot)) }}</template>
+                                    <template v-if="offer.lot && offer.lot.count > 1"> · {{ offer.bid ? 'ставка' : 'викуп' }} за лот {{ formatPrice(offer.lot.buyout || offer.lot.bid) }}</template>
                                 </span>
                                 <ItemCopyTip v-if="offer.copies.some(hasDetails)" :copies="offer.copies" show-count>{{ itemName(group.item_id) }}</ItemCopyTip>
                             </div>
@@ -332,6 +484,7 @@ const retry = () => {
                                     <span class="offers__dash">–</span>
                                     <span :class="amountClass(offer.maxPrice)">{{ formatPrice(offer.maxPrice) }}</span>
                                 </template>
+                                <span v-if="offer.bid" class="bid-mark" title="Ставка на аукціоні: викупу немає, її ще можуть перебити">ставка</span>
                             </span>
                         </div>
                         <MoreButton
@@ -371,6 +524,7 @@ const retry = () => {
         </p>
         <p v-if="cut" class="m-note">Показано лише перші 500 котів і 500 магазинів.</p>
         <Pagination v-model:page="page" :total-pages="totalPages" class="m-pagination" />
+        <MarketFilters v-model:open="filtersOpen" :side="side" :groups-for="groupsFor" />
     </section>
 </template>
 <style scoped lang="scss">
@@ -594,6 +748,73 @@ const retry = () => {
         text-align: center;
         line-height: normal;
     }
+}
+
+.filter-toggle {
+    svg { stroke-width: 1.5; }
+
+    // на телефоні кнопка стоїть у рядку із сортуванням, і підпис уміщається
+    @media (max-width: 767px) {
+        &.fav-toggle .fav-toggle__label {
+            position: static;
+            width: auto;
+            height: auto;
+            overflow: visible;
+            clip: auto;
+        }
+    }
+}
+
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding-top: 16px;
+    font-family: "MarketDigits", "Candara", sans-serif;
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        padding: 4px 12px;
+        border: 1px solid rgba(251, 210, 152, 0.45);
+        border-radius: 99px;
+        background: rgba(251, 210, 152, 0.1);
+        color: #fbd298;
+        font-family: inherit;
+        font-size: 14px;
+        line-height: 1.15;
+        text-align: left;
+        transition: border-color 0.15s ease;
+
+        svg {
+            flex: none;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 3;
+            stroke-linecap: round;
+            opacity: 0.75;
+        }
+
+        &:hover { border-color: #fbd298; }
+    }
+
+    &__reset { font-size: 13px; }
+
+    &__wait { font-size: 13px; }
+}
+
+.bid-mark {
+    padding: 1px 6px;
+    border: 1px solid rgba(248, 248, 248, 0.25);
+    border-radius: 4px;
+    color: rgba(248, 248, 248, 0.6);
+    font-family: "MarketDigits", "Candara", sans-serif;
+    font-size: 11px;
+    line-height: 1.3;
+    cursor: help;
 }
 
 .offers__none {

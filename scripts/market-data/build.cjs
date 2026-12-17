@@ -12,6 +12,7 @@
 //   public/market-data/items.json       { v, tile, cols, perSheet, items: { "<id>": ["<name>", <icon> | null, <name colour index>?] } }
 //   public/market-data/item-info.json   equipment kinds, sub types, levels, name colours, stone and addon names, addon texts
 //                                       (scripts/market-data/text/addons.ts, skillStr.ts) for the market tooltip
+//   public/market-data/item-filter.json category, type, classes, levels, gender of every item for the market filters
 //   public/market-data/icons/<n>.png    icon sheets of cols x cols tiles; icon k is tile k % perSheet of sheet floor(k / perSheet)
 // Only the tiles some item uses are kept, so the page loads just the sheets of the items it shows.
 //
@@ -174,6 +175,159 @@ const info = JSON.stringify({ kinds, subs, colors, stones, addons, addonTexts })
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'item-info.json'), info);
 
+// ---- market filters (item-filter.json): category, type and sub type names, classes, levels, gender of every catalog item
+// id -> [category (index in cats), type + 1, sub type + 1 (indexes in names, 0: none), class mask, item level,
+//        required character level, gender + 1 (fashion; 0: any)]; trailing zeros are cut
+// Categories are groups of elements.data lists; a list missing here goes to 'other'.
+const CATEGORIES = {
+    weapon: ['WEAPON_ESSENCE'],
+    armor: ['ARMOR_ESSENCE'],
+    jewelry: ['DECORATION_ESSENCE'],
+    fashion: ['FASHION_ESSENCE'],
+    flyer: ['FLYSWORD_ESSENCE', 'WINGMANWING_ESSENCE'],
+    skill: ['SKILLTOME_ESSENCE'],
+    stone: ['STONE_ESSENCE'],
+    refine: ['REFINE_TICKET_ESSENCE', 'SHARPENER_ESSENCE'],
+    medicine: ['MEDICINE_ESSENCE'],
+    pharmacy: ['SKILLMATTER_ESSENCE'],
+    charm: ['AUTOHP_ESSENCE', 'AUTOMP_ESSENCE'],
+    material: ['MATERIAL_ESSENCE', 'ELEMENT_ESSENCE', 'FACTION_MATERIAL_ESSENCE'],
+    // TASKNORMALMATTER_ESSENCE has no types: its dungeon sets are picked by id below (DUNGEONS) and typed by dungeon,
+    // the rest is 'other'
+    boss: [],
+    // materials of the "Предмети для роботи на ринку" type, moved here below
+    reputation: [],
+    dye: ['DYE_TICKET_ESSENCE'],
+    tract: ['BIBLE_ESSENCE'],
+    ammo: ['PROJECTILE_ESSENCE', 'TOSSMATTER_ESSENCE'],
+    rune: ['DAMAGERUNE_ESSENCE', 'ARMORRUNE_ESSENCE'],
+    pet: ['PET_EGG_ESSENCE', 'PET_FOOD_ESSENCE', 'PET_FACETICKET_ESSENCE'],
+    goblin: ['GOBLIN_ESSENCE', 'GOBLIN_EQUIP_ESSENCE', 'GOBLIN_EXPPILL_ESSENCE'],
+    firework: ['FIREWORKS_ESSENCE', 'FIREWORKS2_ESSENCE'],
+    quest: ['TASKMATTER_ESSENCE', 'TASKDICE_ESSENCE'],
+    other: [],
+};
+const cats = Object.keys(CATEGORIES);
+const catOfToken = new Map();
+cats.forEach((c, k) => CATEGORIES[c].forEach((t) => catOfToken.set(t, k)));
+// skill books are sorted into sub types named after the classes; the bits are those of character_combo_id
+const CLASS_BITS = { 'Воїн': 0, 'Чарівник': 1, 'Друїд': 3, 'Перевертень': 4, 'Лучник': 6, 'Жрець': 7 };
+const ALL_CLASSES = 0xFFFF;
+const EQUIPMENT = new Set(['weapon', 'armor', 'jewelry', 'fashion', 'flyer']);
+// type names the filters show differently from elements.data (the owner's wording); stone sub types are named by
+// what the stone gives (weapon / armour). These names are used by stones only, so they are renamed everywhere.
+const FILTER_RENAMES = {
+    "Походження п'яти елементів": 'Яшма',
+    'Фізичний клас': 'Фіз. атака і захист',
+    'Магічний клас': 'Маг. атака і захист',
+    'Швидкісний клас': 'Влучність і ухилення',
+    'Рівень ЖС': 'ЖС',
+    'Рівень МЕ': 'МЕ',
+    'Різне': 'Особливі',
+    "Пов'язка": 'Зачіска',
+    'Гроші дешевшають, ціни падають': 'ДК',
+    'Жовтий матеріал': 'Форми/Матеріали для вмінь',
+    'Таємничий матеріал': 'Матеріали для вмінь',
+    'Медичні матеріали': 'Трава',
+    'Основні матеріали': 'Сировина/Ресурси',
+    'Нові матеріали для виробництва': 'Ресурси Міста Сліз Неба',
+    'Напівготове обладнання': 'Заготовки',
+    'Поліпшення сили атаки': 'Фіз атака',
+    'Поліпшення магічної сили': 'Маг атака',
+    'Поліпшення захисту': 'Фіз захист',
+    'Поліпшення заслону': 'Маг захист',
+    ...Object.fromEntries(Array.from({ length: 10 }, (_, k) => [`Спеціальні товари Рів.${k + 1}`, `Рівень ${k + 1}`])),
+};
+const filterNames = [];
+const filterNameIndex = new Map();
+const nameRef = (text) => {
+    const raw = String(text ?? '').trim();
+    const name = FILTER_RENAMES[raw] ?? raw;
+    if (!name) return 0;
+    if (!filterNameIndex.has(name)) { filterNameIndex.set(name, filterNames.length); filterNames.push(name); }
+    return filterNameIndex.get(name) + 1;
+};
+// type list of a record: "<X>_MAJOR_TYPE" by id_major_type, "<X>_SUB_TYPE" (or GOBLIN_EQUIP_TYPE) by id_sub_type / id_type
+const typeName = (t, field, i, l) => {
+    const id = value(l, i, field);
+    if (!id || id === '0') return 0;
+    const base = t.replace('_ESSENCE', '');
+    const lists = field === 'id_major_type' ? [`${base}_MAJOR_TYPE`] : [`${base}_SUB_TYPE`, `${base}_TYPE`];
+    for (const name of lists) {
+        const tl = listOf(name);
+        const at = tl >= 0 ? elements.indexOfId(tl, id) : null;
+        if (at !== null) return nameRef(value(tl, at, 'Name'));
+    }
+    return 0;
+};
+// dungeon resources of TASKNORMALMATTER_ESSENCE by dungeon (ids are consecutive in elements.data; the owner named the sets):
+// category 'boss', the dungeon is the type
+const DUNGEONS = [
+    // Клинок Цінь Тяня .. Дух Неба та Землі, Відомості про Бездушних
+    ['Храм Сутінків', (id) => (id >= 15227 && id <= 15311) || (id >= 13632 && id <= 13637)],
+    // Ціла шкіра дракона .. Уламки печатки снігового бога; нефрити інею й морозу (уламки, фрагменти, цілі)
+    ['Місто Інея', (id) => (id >= 16576 && id <= 16636) || [16306, 16312, 16313, 16319, 16320, 16325].includes(id)],
+    // камені пов'язаних душ, кристали, есенції, кремені; Природна квінтесенція, Затверділі ...
+    ['Таємничий Місяць', (id) => (id >= 16443 && id <= 16468) || (id >= 16545 && id <= 16548)],
+];
+const filterItems = {};
+cfg.lists.forEach((list, l) => {
+    const t = token(l);
+    if (!list.fields.includes('proc_type') || elements.list(l).readonly || NOT_ITEMS.has(t)) return;
+    const has = (f) => list.fields.includes(f);
+    const listCat = catOfToken.get(t) ?? cats.indexOf('other');
+    elements.names(l).forEach((n, i) => {
+        const id = String(n.id);
+        if (!(id in items) || id in filterItems) return;
+        const num = (f) => (has(f) ? Number(value(l, i, f)) || 0 : 0);
+        let type = 0;
+        let sub = 0;
+        if (has('id_major_type')) {
+            type = typeName(t, 'id_major_type', i, l);
+            sub = typeName(t, 'id_sub_type', i, l);
+        } else if (has('id_sub_type')) {
+            type = typeName(t, 'id_sub_type', i, l);
+        } else if (has('id_type')) {
+            type = typeName(t, 'id_type', i, l);
+        }
+        // refining: the refine lists are its materials; the armour of the "Заточка" type is the refining item itself
+        let cat = listCat;
+        if (t === 'TASKNORMALMATTER_ESSENCE') {
+            const set = DUNGEONS.find(([, has]) => has(Number(id)));
+            if (set) {
+                cat = cats.indexOf('boss');
+                type = nameRef(set[0]);
+            }
+        }
+        if (cats[cat] === 'refine') {
+            type = nameRef('Матеріали');
+            sub = 0;
+        } else if (t === 'ARMOR_ESSENCE' && filterNames[type - 1] === 'Заточка') {
+            cat = cats.indexOf('refine');
+            sub = 0;
+        } else if (t === 'MATERIAL_ESSENCE' && filterNames[type - 1] === 'Предмети для роботи на ринку') {
+            // reputation items: a category of their own, without types
+            cat = cats.indexOf('reputation');
+            type = 0;
+            sub = 0;
+        }
+        let mask = 0;
+        if (EQUIPMENT.has(cats[cat])) mask = num('character_combo_id') || ALL_CLASSES;
+        if (cats[cat] === 'skill') {
+            const bit = CLASS_BITS[filterNames[type - 1]];
+            mask = bit === undefined ? 0 : 1 << bit;
+        }
+        const level = num('level');
+        const reqLevel = num('require_level') || num('require_player_level_min') || num('req_goblin_level');
+        const gender = t === 'FASHION_ESSENCE' ? num('gender') + 1 : 0;
+        const row = [cat, type, sub, mask, level, reqLevel, gender];
+        while (row.length > 1 && row[row.length - 1] === 0) row.pop();
+        filterItems[id] = row;
+    });
+});
+const filterInfo = JSON.stringify({ cats, names: filterNames, items: filterItems });
+fs.writeFileSync(path.join(OUT, 'item-filter.json'), filterInfo);
+
 // ---- icon sheets
 const tw = layout.tw;
 const th = layout.th;
@@ -206,6 +360,7 @@ for (let s = 0; s < sheets; s++) {
 const json = JSON.stringify({ tile: [tw, th], cols: SHEET_COLS, perSheet, items });
 hash.update(json);
 hash.update(info);
+hash.update(filterInfo);
 const v = hash.digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify({ v, tile: [tw, th], cols: SHEET_COLS, perSheet, items }));
 
