@@ -245,12 +245,15 @@ const RENAMED_TYPES: Record<string, string> = {
     ...Object.fromEntries(Array.from({ length: 10 }, (_, k) => [`Спеціальні товари Рів.${k + 1}`, `Рівень ${k + 1}`])),
 }
 
+/** старі назви, змінені лише як тип (такий самий підтип в іншій категорії лишився): «Чоботи» моди */
+const RENAMED_TYPES_ONLY: Record<string, string> = { 'Чоботи': 'Взуття' }
+
 /** фільтр зі сховища браузера: усе незнайоме відкидається */
 export const parseFilter = (raw: unknown): GoodsFilter => {
     const x = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
     return {
         cats: list(x.cats, isString).filter(c => c in CATEGORY_LABELS),
-        types: list(x.types, isString).map(t => RENAMED_TYPES[t] ?? t),
+        types: list(x.types, isString).map(t => RENAMED_TYPES[t] ?? RENAMED_TYPES_ONLY[t] ?? t),
         subs: list(x.subs, isString).map(t => RENAMED_TYPES[t] ?? t),
         classes: list(x.classes, isInt).filter(bit => CLASS_OPTIONS.some(([b]) => b === bit)),
         genders: list(x.genders, isInt).filter(g => g === 1 || g === 2),
