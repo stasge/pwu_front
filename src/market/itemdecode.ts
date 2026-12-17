@@ -36,7 +36,7 @@ const ALIAS: Record<number, number> = { 70: 59, 71: 60, 72: 45, 73: 35, 74: 36, 
 const label = (type: number | undefined) => type == null ? null : LABEL[type] ?? LABEL[ALIAS[type]] ?? null;
 
 // класи сервера українською (біт у масці -> назва), як у таблиці лідерів; інших класів на сервері немає
-const SERVER_CLASSES: [number, string][] = [[0, 'Воїн'], [1, 'Чарівник'], [3, 'Друїд'], [4, 'Перевертень'], [6, 'Лучник'], [7, 'Жрець']];
+export const SERVER_CLASSES: [number, string][] = [[0, 'Воїн'], [1, 'Чарівник'], [3, 'Друїд'], [4, 'Перевертень'], [6, 'Лучник'], [7, 'Жрець']];
 
 export type EquipKind = 'weapon' | 'armor' | 'decoration'
 
@@ -163,6 +163,10 @@ export interface Described {
     decoded: boolean
     partial?: boolean
     refine?: number
+    /** осередків під камені; каменів у них; синіх властивостей (без каменів і заточки) — для фільтрів ринку */
+    sockets?: number
+    stones?: number
+    bonuses?: number
     /** колір назви предмета */
     nameColor?: string
     /** творець — рядок іде після ціни, як у грі */
@@ -345,5 +349,8 @@ export function describe(ctx: DescribeContext, hex: string): Described {
         if (line) add(line, TIP.stone)
     })
     if (e.partial) add('Дані прочитано не повністю', TIP.muted)
-    return { lines, decoded: true, partial: e.partial, refine, nameColor, creator: e.creator || undefined }
+    return {
+        lines, decoded: true, partial: e.partial, refine, nameColor, creator: e.creator || undefined,
+        sockets: e.sockets ?? 0, stones: e.stones.filter(Boolean).length, bonuses: regular.length,
+    }
 }
