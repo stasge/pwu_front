@@ -8,6 +8,7 @@ import RecoverPass from '@/components/modals/RecoverPass.vue';
 import RecoverPassCode from '@/components/modals/RecoverPassCode.vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
 import { fetchGet } from '@/utils/fetchApi';
+import { isWinter } from '@/utils/winter';
 import { usePollsStore } from '@/stores/pollsStore';
 
 const POLLS_UNREAD_REFRESH_MS = 2 * 60 * 1000
@@ -230,6 +231,7 @@ function openRegister() {
             <div class="header-main__left">
                 <router-link :to="{ name: 'home' }" class="header-main__logo" aria-label="Valor — на головну">
                     <img src="@/assets/images/header-logo-valor.png" alt="Valor">
+                    <img v-if="isWinter" class="header-main__logo-hat" src="@/assets/images/santa-hat.svg" alt="">
                 </router-link>
 
                 <nav class="header-nav" aria-label="Головне меню">
@@ -625,6 +627,7 @@ $side-padding: max(clamp(10px, 2vw, 50px), calc((100% - 1390px) / 2));
     }
 
     &__logo {
+        position: relative;
         display: block;
         flex-shrink: 0;
 
@@ -637,6 +640,16 @@ $side-padding: max(clamp(10px, 2vw, 50px), calc((100% - 1390px) / 2));
                 width: 120px;
                 height: auto;
             }
+        }
+
+        // Зимова шапка на літері «O»; у відсотках, щоб трималася місця за обох розмірів лого
+        .header-main__logo-hat {
+            position: absolute;
+            top: -38%;
+            left: 51.5%;
+            width: 18%;
+            height: auto;
+            pointer-events: none;
         }
     }
 }

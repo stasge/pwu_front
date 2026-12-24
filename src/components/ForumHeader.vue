@@ -9,6 +9,9 @@ import RecoverPassCode from '@/components/modals/RecoverPassCode.vue';
 import { useAsyncCallWrapper } from '@/composables/useAsyncCallWrapper';
 import { fetchGet, fetchPost } from '@/utils/fetchApi';
 import ForumSearch from '@/components/ForumSearch.vue';
+import { isWinter } from '@/utils/winter';
+import forumLogo from '@/assets/images/forum-logo.png';
+import forumLogoWinter from '@/assets/images/forum-logo-winter.png';
 
 const userStore = useUserStore()
 const router = useRouter()
@@ -128,7 +131,7 @@ async function goBack() {
                 </a>
                 <div class="forum-header-left__logo-search flex align-items-center">
                     <a href="/" class="cursor-pointer">
-                        <img class="forum-header-left__logo" src="@/assets/images/forum-logo.png" alt="forum-logo">
+                        <img class="forum-header-left__logo" :src="isWinter ? forumLogoWinter : forumLogo" alt="forum-logo">
                     </a>
                     <ForumSearch ref="forumSearchRef" @search-opened="handleSearchOpened" @search-closed="handleSearchClosed" />
                 </div>

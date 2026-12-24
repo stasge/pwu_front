@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue'
 import { RouterView } from 'vue-router'
 import ConfirmPopup from 'primevue/confirmpopup';
 import SupportChatIcon from './components/SupportChatIcon.vue';
+import { isWinter } from './utils/winter';
+
+// Поза сезоном код снігу не вантажиться; хто просить менше анімацій — без снігу
+const SnowEffect = defineAsyncComponent(() => import('./components/SnowEffect.vue'));
+const showSnow = isWinter && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 </script>
 
 <template>
      <SupportChatIcon />
+    <SnowEffect v-if="showSnow" />
     <RouterView />
     <ConfirmPopup></ConfirmPopup>
 </template>

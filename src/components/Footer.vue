@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { isWinter } from '@/utils/winter';
+import footerLogo from '@/assets/images/header-logo.png';
+import footerLogoWinter from '@/assets/images/footer-logo-winter.png';
+
 const currentYear = new Date().getFullYear();
 </script>
 
@@ -7,7 +11,7 @@ const currentYear = new Date().getFullYear();
         class="footer w-full flex flex-column align-items-center justify-content-center gap-4"
         data-nosnippet
     >
-        <img src="@/assets/images/header-logo.png" alt="footer-logo">
+        <img :src="isWinter ? footerLogoWinter : footerLogo" alt="footer-logo">
         <div class="flex flex-column text-center gap-2">
             <p>Ігровий сервер {{ currentYear }} Valor  © {{ currentYear }} </p>
             <span >Сервер є тестовим і створений для ознайомлення з грою "Perfect World", всі права належать правовласникам.</span>
