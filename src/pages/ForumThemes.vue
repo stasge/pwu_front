@@ -200,7 +200,7 @@ const loadThemes = async (page = 1, rowsPerPage = 6) => {
     category.value = _categories.find((cat: IForumCategory) => cat.id === +route.params.cat_id);
     if (subCategory.value?.name) {
         setPageTitle(
-            `${subCategory.value.name} — Форум`,
+            `${subCategory.value.name} – Форум`,
             `Розділ форуму сервера Valor «${subCategory.value.name}»${category.value?.name ? ` (${category.value.name})` : ''}: теми та обговорення гравців.`,
         );
     }

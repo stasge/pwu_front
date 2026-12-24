@@ -97,7 +97,7 @@ const lastRateIsToday = computed(() => {
         <section class="m-panel">
             <Corners />
             <h2 class="m-panel__title">Курс золота</h2>
-            <p class="m-panel__hint">Кожен стовпчик — середній курс за один день: скільки монет у середньому платили за 1 золото в усіх обмінах того дня (більші угоди важать більше). Показано останні 30 днів.</p>
+            <p class="m-panel__hint">Кожен стовпчик – середній курс за один день: скільки монет у середньому платили за 1 золото в усіх обмінах того дня (більші угоди важать більше). Показано останні 30 днів.</p>
             <div v-if="!stats" class="m-state">
                 <template v-if="statsError">
                     <p>Не вдалося завантажити курс</p>
@@ -111,7 +111,7 @@ const lastRateIsToday = computed(() => {
                     <span class="m-muted">{{ lastRateIsToday ? `Середній курс за сьогодні, ${formatDay(lastRate.day)}` : `Середній курс за ${formatDay(lastRate.day)}` }}</span>
                     <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span :class="amountClass(lastRate.avg_price)">{{ formatPrice(lastRate.avg_price) }}</span></b>
                     <span class="m-muted exchange__last-note">
-                        за 1 золото, обміняно {{ formatPrice(lastRate.volume) }} золота{{ lastRateIsToday ? ' — день ще триває, курс зміниться' : '' }}
+                        за 1 золото, обміняно {{ formatPrice(lastRate.volume) }} золота{{ lastRateIsToday ? ' – день ще триває, курс зміниться' : '' }}
                     </span>
                 </p>
                 <MarketBars :bars="rateBars" :label-every="5" :format-value="formatCompact" />
@@ -130,11 +130,11 @@ const lastRateIsToday = computed(() => {
                 <div class="book-best">
                     <p>
                         <span class="m-muted">Найдешевший продаж</span>
-                        <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span>{{ bestSell != null ? formatPrice(bestSell) : '—' }}</span></b>
+                        <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span>{{ bestSell != null ? formatPrice(bestSell) : '–' }}</span></b>
                     </p>
                     <p>
                         <span class="m-muted">Найдорожча купівля</span>
-                        <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span>{{ bestBuy != null ? formatPrice(bestBuy) : '—' }}</span></b>
+                        <b class="m-price"><img src="@/assets/images/gold-coin.png" alt=""><span>{{ bestBuy != null ? formatPrice(bestBuy) : '–' }}</span></b>
                     </p>
                     <p v-if="bestSell != null && bestBuy != null">
                         <span class="m-muted">Різниця</span>

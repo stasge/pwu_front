@@ -59,9 +59,9 @@ function formatTeamVsHtml(data: TournamentData, cat: Category, id1: string | nul
 function formatTeamVsStackedHtml(data: TournamentData, cat: Category, id1: string | null, id2: string | null) {
     return `
     <div class="export-vs-stack">
-      <div class="export-vs-stack__team">${teamLabelHtml(data, cat, id1) || '—'}</div>
+      <div class="export-vs-stack__team">${teamLabelHtml(data, cat, id1) || '–'}</div>
       <div class="export-vs-stack__sep">${sepSpan('vs')}</div>
-      <div class="export-vs-stack__team">${teamLabelHtml(data, cat, id2) || '—'}</div>
+      <div class="export-vs-stack__team">${teamLabelHtml(data, cat, id2) || '–'}</div>
     </div>`
 }
 
@@ -269,7 +269,7 @@ function groupsExportHtml(data: TournamentData, cat: Category, stacked: boolean)
                   <thead><tr><th class="col-num">#</th><th class="col-nick">команда</th><th class="col-stat">бали</th></tr></thead>
                   <tbody>
                     ${table
-                        .map((row, i) => `<tr><td class="col-num">${row.dq ? '—' : i + 1}</td><td class="col-nick">${teamLabelHtml(data, cat, row.id)}</td><td class="col-stat">${row.wins}</td></tr>`)
+                        .map((row, i) => `<tr><td class="col-num">${row.dq ? '–' : i + 1}</td><td class="col-nick">${teamLabelHtml(data, cat, row.id)}</td><td class="col-stat">${row.wins}</td></tr>`)
                         .join('')}
                   </tbody>
                 </table>
@@ -305,11 +305,11 @@ function exportMatchBox(p1Name: string, s1: unknown, p2Name: string, s2: unknown
     return `
     <div class="export-match">
       <div class="${rowClass(1)}">
-        <div class="export-match__name">${withHighlightedSeps(escapeHtml(p1Name || '—'))}</div>
+        <div class="export-match__name">${withHighlightedSeps(escapeHtml(p1Name || '–'))}</div>
         <div class="export-match__score">${escapeHtml(s1 ?? '')}</div>
       </div>
       <div class="${rowClass(2)}">
-        <div class="export-match__name">${withHighlightedSeps(escapeHtml(p2Name || '—'))}</div>
+        <div class="export-match__name">${withHighlightedSeps(escapeHtml(p2Name || '–'))}</div>
         <div class="export-match__score">${escapeHtml(s2 ?? '')}</div>
       </div>
     </div>`
@@ -359,7 +359,7 @@ export function bracketExport(data: TournamentData, cat: Category) {
                         (m, pi) => `
                   <div class="export-bracket__slot ${pairIndex === 0 && pi === 0 ? 'export-bracket__slot--titled' : ''}">
                     ${pairIndex === 0 && pi === 0 ? `<div class="export-bracket__label">${escapeHtml(roundLabel(ri, total))}</div>` : ''}
-                    ${exportMatchBox(m.p1 ? label(m.p1) : !m.p2 ? 'TBD' : '—', m.score1, m.p2 ? label(m.p2) : 'bye', m.score2)}
+                    ${exportMatchBox(m.p1 ? label(m.p1) : !m.p2 ? 'TBD' : '–', m.score1, m.p2 ? label(m.p2) : 'bye', m.score2)}
                   </div>`
                     )
                     .join('')}

@@ -112,7 +112,7 @@ onMounted(() => {
                         <span class="poll-status" :class="`poll-status--${poll.status}`">{{ POLL_STATUS_LABELS[poll.status] }}</span>
                         <span v-if="pollsStore.isNew(poll)" class="poll-card__new">Нове</span>
                     </span>
-                    <span class="poll-card__dates">{{ formatPollDate(poll.startsAt) }} — {{ formatPollDate(poll.endsAt) }}</span>
+                    <span class="poll-card__dates">{{ formatPollDate(poll.startsAt) }} – {{ formatPollDate(poll.endsAt) }}</span>
                 </div>
                 <h2 class="poll-card__title">{{ poll.title }}</h2>
                 <p v-if="poll.description" class="poll-card__description">{{ poll.description }}</p>

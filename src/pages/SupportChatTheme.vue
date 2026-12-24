@@ -323,7 +323,7 @@ const isTopic = (message: Message) => (message.id as number | string) === 'theme
             <i class="pi pi-lock"></i>
             <div>
                 <p class="ticket__closed-title">Тема закрита</p>
-                <p class="ticket__closed-text">Писати нові повідомлення неможливо — доступний лише перегляд.</p>
+                <p class="ticket__closed-text">Писати нові повідомлення неможливо – доступний лише перегляд.</p>
             </div>
         </div>
 

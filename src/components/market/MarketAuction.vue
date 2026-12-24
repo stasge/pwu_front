@@ -109,7 +109,7 @@ watch(totalPages, (total) => {
                 </p>
                 <p data-label="Викуп:" class="m-price">
                     <template v-if="lot.buyout"><img src="@/assets/icons/coins-icon.png" alt=""><span :class="amountClass(lot.buyout)">{{ formatPrice(lot.buyout) }}</span></template>
-                    <span v-else class="m-muted">—</span>
+                    <span v-else class="m-muted">–</span>
                 </p>
                 <p data-label="Продавець:" class="lots__seller">{{ roleName(lot.seller_name, lot.seller) }}</p>
                 <p data-label="Залишилось:">{{ formatLeft(left(lot)) }}</p>

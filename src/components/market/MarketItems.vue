@@ -476,7 +476,7 @@ const retry = () => {
                 </div>
 
                 <div v-if="openedKey === group.key" class="items__details">
-                    <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч — ціни за останні 30 днів.</p>
+                    <p v-if="!group.offers.length" class="m-muted offers__none">Пропозицій зараз немає. Праворуч – ціни за останні 30 днів.</p>
                     <div v-else class="offers">
                         <div v-for="offer of shownOffers(group)" :key="offer.key" class="offers__row">
                             <div class="offers__stall">

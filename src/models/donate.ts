@@ -130,7 +130,7 @@ export const DONATE_REQUISITES: { label: string, value: string }[] = [
 
 // "33.33" -> "33,33", "10.00" -> "10": голда з копійками-сріблом (1 голда = 100 срібла магазину)
 export const formatGold = (value: string | null) => {
-    if (value == null) return '—'
+    if (value == null) return '–'
     const cents = Math.round(Number(value) * 100)
     const gold = Math.floor(cents / 100)
     const silver = cents % 100
@@ -139,11 +139,11 @@ export const formatGold = (value: string | null) => {
 
 // "100.00" -> "100", "10.50" -> "10,50": сума платежу в гривнях
 export const formatUah = (value: string | null | undefined) =>
-    value == null ? '—' : value.replace(/\.00$/, '').replace('.', ',')
+    value == null ? '–' : value.replace(/\.00$/, '').replace('.', ',')
 
 // "3.33" -> "3,33 голди", "1.00" -> "1 голда", "5.00" -> "5 голд" (дробові числа — завжди «голди»)
 export const formatGoldWord = (value: string | null) => {
-    if (value == null) return '—'
+    if (value == null) return '–'
     const cents = Math.round(Number(value) * 100)
     const word = cents % 100 ? 'голди' : ukPlural(cents / 100, 'голда', 'голди', 'голд')
     return `${formatGold(value)} ${word}`

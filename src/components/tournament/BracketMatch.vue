@@ -37,7 +37,7 @@ const emptyName = (side: 'p1' | 'p2', other: string | null, byeName: string) =>
 const sides = computed(() => {
     const { p1, p2 } = props.match
     return [
-        { side: 1 as const, id: p1, name: p1 ? teamLabel(props.data, props.cat, p1) : emptyName('p1', p2, '—'), score: props.match.score1 },
+        { side: 1 as const, id: p1, name: p1 ? teamLabel(props.data, props.cat, p1) : emptyName('p1', p2, '–'), score: props.match.score1 },
         { side: 2 as const, id: p2, name: p2 ? teamLabel(props.data, props.cat, p2) : emptyName('p2', p1, 'bye'), score: props.match.score2 },
     ]
 })

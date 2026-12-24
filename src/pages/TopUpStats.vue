@@ -23,7 +23,7 @@ const hasPeriod = computed(() => !!(applied.from || applied.to))
 
 const periodText = computed(() => {
     if (!hasPeriod.value) return 'За весь час'
-    if (applied.from && applied.to) return `${formatShortDate(applied.from)} — ${formatShortDate(applied.to)}`
+    if (applied.from && applied.to) return `${formatShortDate(applied.from)} – ${formatShortDate(applied.to)}`
     return applied.from ? `З ${formatShortDate(applied.from)}` : `По ${formatShortDate(applied.to)}`
 })
 
@@ -62,7 +62,7 @@ onMounted(() => load())
                 <h1 class="top-up__title">{{ hasPeriod ? 'Поповнено за період' : 'Поповнено за весь час' }}</h1>
                 <div class="top-up__total" :class="{ 'top-up__total--loading': loading }">
                     <img src="@/assets/images/clan-bonus/3-gold.svg" alt="" class="top-up__total-icon">
-                    <span>{{ data ? formatGold(data.total.adjustedGold) : '—' }}</span>
+                    <span>{{ data ? formatGold(data.total.adjustedGold) : '–' }}</span>
                 </div>
                 <p v-if="data && data.total.bonusGold > 0" class="top-up__bonus">
                     +{{ formatGold(data.total.bonusGold) }} бонусної голди
@@ -74,7 +74,7 @@ onMounted(() => load())
                 <Corners />
                 <span class="top-up__filter-label">Період:</span>
                 <DateField v-model="draft.from" :max="draft.to || undefined" aria-label="Дата від" class="top-up__date" />
-                <span class="top-up__filter-dash">—</span>
+                <span class="top-up__filter-dash">–</span>
                 <DateField v-model="draft.to" :min="draft.from || undefined" aria-label="Дата до" class="top-up__date" />
                 <button type="submit" class="fantasy-btn small thin top-up__apply" :disabled="loading">
                     <span>Застосувати</span>

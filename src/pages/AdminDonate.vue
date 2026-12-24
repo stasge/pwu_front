@@ -103,8 +103,8 @@ const exportFiltered = async () => {
         toast.info('Таких платежів немає')
         return
     }
-    if (resp.data?.truncated) toast.warning(`У файлі лише перші ${rows.length} платежів — оберіть місяць`)
-    downloadText(donateExportCsv(rows, true), `Автодонати — ${filterLabel(filter.value)} — ${month || 'увесь час'}.csv`)
+    if (resp.data?.truncated) toast.warning(`У файлі лише перші ${rows.length} платежів – оберіть місяць`)
+    downloadText(donateExportCsv(rows, true), `Автодонати – ${filterLabel(filter.value)} – ${month || 'увесь час'}.csv`)
 }
 
 // Клановий облік: зараховані платежі місяця за кланом персонажа (для кланового кешбеку)
@@ -168,7 +168,7 @@ onMounted(() => {
         <div class="admin-donate__export">
             <label class="admin-donate__month">
                 Місяць
-                <input v-model="listMonth" type="month" title="Порожнє поле — увесь час">
+                <input v-model="listMonth" type="month" title="Порожнє поле – увесь час">
             </label>
             <button v-if="listMonth" type="button" class="admin-donate__link" @click="listMonth = ''">увесь час</button>
             <button class="fantasy-btn small thin" @click="exportFiltered">
@@ -194,13 +194,13 @@ onMounted(() => {
                 <tbody>
                     <tr v-for="p in list?.payments ?? []" :key="p.id">
                         <td>{{ p.id }}</td>
-                        <td class="admin-donate__muted">{{ p.time ?? '—' }}</td>
+                        <td class="admin-donate__muted">{{ p.time ?? '–' }}</td>
                         <td class="admin-donate__nowrap">{{ p.amount }} {{ p.currency }}</td>
                         <td>
-                            {{ p.payer_name || '—' }}
+                            {{ p.payer_name || '–' }}
                             <div v-if="p.payer_acc" class="admin-donate__muted admin-donate__small">{{ p.payer_acc }}</div>
                         </td>
-                        <td class="admin-donate__purpose">{{ p.purpose || '—' }}</td>
+                        <td class="admin-donate__purpose">{{ p.purpose || '–' }}</td>
                         <td>
                             <span class="donate-status" :class="`donate-status--${p.status}`">{{ DONATE_ADMIN_STATUS_LABELS[p.status] ?? p.status }}</span>
                             <div v-if="p.note" class="admin-donate__muted admin-donate__small">{{ p.note }}</div>
@@ -211,7 +211,7 @@ onMounted(() => {
                             <template v-if="p.role_id">{{ p.role_name || 'персонаж' }} <span class="admin-donate__muted">#{{ p.role_id }}</span></template>
                             <div v-if="p.game_id" class="admin-donate__muted admin-donate__small">акаунт #{{ p.game_id }}<template v-if="p.code"> · {{ p.code }}</template></div>
                             <div v-if="p.faction_id" class="admin-donate__small admin-donate__clan">клан {{ p.faction_name || '' }} #{{ p.faction_id }}</div>
-                            <template v-if="!p.role_id && !p.code">—</template>
+                            <template v-if="!p.role_id && !p.code">–</template>
                         </td>
                         <td class="admin-donate__nowrap">
                             {{ formatGold(p.gold) }}
@@ -246,7 +246,7 @@ onMounted(() => {
             </div>
             <p class="admin-donate__muted admin-donate__small">
                 Зараховані платежі за місяць (за датою платежу в банку), згруповані за кланом персонажа на момент зарахування.
-                Експорт — кожен автоплатіж окремим рядком з колонками як у ручній таблиці (Логін, Статус «авто», Клан, Голд (сума) без бонусу),
+                Експорт – кожен автоплатіж окремим рядком з колонками як у ручній таблиці (Логін, Статус «авто», Клан, Голд (сума) без бонусу),
                 щоб звірити дублі й порахувати кешбек.
             </p>
             <div class="admin-donate__table-wrap">
@@ -301,7 +301,7 @@ onMounted(() => {
                         <label for="donate-target">Код персонажа (VALOR-XXXXXX) або ID персонажа з кодом</label>
                         <input id="donate-target" v-model="target" type="text" placeholder="VALOR-ABC234 або 3329" autocomplete="off">
                         <p class="admin-donate__muted admin-donate__small">
-                            Голду буде нараховано на акаунт персонажа за звичайним курсом (решта — сріблом) з бонусом на дату платежу; клан персонажа піде в клановий облік.
+                            Голду буде нараховано на акаунт персонажа за звичайним курсом (решта – сріблом) з бонусом на дату платежу; клан персонажа піде в клановий облік.
                         </p>
                     </template>
                     <template v-else>

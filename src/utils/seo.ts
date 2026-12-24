@@ -17,7 +17,7 @@ declare module 'vue-router' {
 export const SITE_ORIGIN = 'https://valor.in.ua'
 export const DEFAULT_TITLE = 'Valor - український сервер'
 export const DEFAULT_DESCRIPTION =
-  'Valor — український сервер 1.3.6+. Івенти та події, 3 раси та 6 класів, PvP турніри, власна база знань'
+  'Valor – український сервер 1.3.6+. Івенти та події, 3 раси та 6 класів, PvP турніри, власна база знань'
 
 const DESCRIPTION_MAX = 160
 
@@ -46,7 +46,7 @@ function setCanonical(href: string | null) {
 }
 
 export function setPageTitle(title?: string, description?: string) {
-  const fullTitle = title ? `${title} — Valor` : DEFAULT_TITLE
+  const fullTitle = title ? `${title} – Valor` : DEFAULT_TITLE
   const desc = description || DEFAULT_DESCRIPTION
   document.title = fullTitle
   setMetaTag('name', 'description', desc)

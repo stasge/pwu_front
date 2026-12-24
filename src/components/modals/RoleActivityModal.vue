@@ -201,7 +201,7 @@ const percent = (p: ActivityProgress) => p.required > 0 ? Math.min(100, Math.rou
                                             </li>
                                         </ul>
                                         <p v-if="rewardReceived" class="ra-reward__note ra-reward__note--ok">
-                                            <i class="pi pi-check"></i> Сьогодні вже отримано — нагороду автоматично надіслано на персонажа
+                                            <i class="pi pi-check"></i> Сьогодні вже отримано – нагороду автоматично надіслано на персонажа
                                         </p>
                                         <template v-else>
                                             <p class="ra-reward__note">

@@ -63,7 +63,7 @@ const addFromRegistration = () =>
 
 const disband = (event: Event, index: number) => {
     const warning = formedTeamsUsedInTournament(props.data)
-        ? ' Увага: сформовані команди вже використовуються в турнірі — сітка/групи можуть зламатися.'
+        ? ' Увага: сформовані команди вже використовуються в турнірі – сітка/групи можуть зламатися.'
         : ''
     ask(event, `Розформувати команду ${index + 1}? Гравці повернуться в пул.${warning}`, () => {
         const returned = disbandFormedTeam(props.data, index)

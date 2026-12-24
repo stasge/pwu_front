@@ -23,7 +23,7 @@ const copyToClipboard = (text: string) => {
         <div class="support-project__hero">
             <div class="support-project__hero-content">
                 <h1 class="support-project__hero-title">Підтримати Проєкт</h1>
-                <p class="support-project__hero-description">Наша команда розвиває сервер із любов’ю до гри та гравців. Якщо ти бажаєш підтримати наш проєкт — ти можеш зробити добровільний внесок.</p>
+                <p class="support-project__hero-description">Наша команда розвиває сервер із любов’ю до гри та гравців. Якщо ти бажаєш підтримати наш проєкт – ти можеш зробити добровільний внесок.</p>
                 <p class="support-project__hero-description">Усі зібрані кошти використовуються на <i>оплату хостингу, підтримку розробників, захист від атак та майбутні оновлення гри!</i></p>
                 <div class="support-project__hero-bonus flex">
                     <img src="@/assets/images/support-project-divider.svg" alt="Divider" class="support-project__hero-divider-image">
@@ -104,11 +104,11 @@ const copyToClipboard = (text: string) => {
             <div class="support-project__payment-instructions">
                 <h4 class="support-project__payment-instructions-title">УВАГА!</h4>
                 <p class="support-project__payment-instructions-text">
-                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Підтримати проєкт», оберіть ігровий акаунт і персонажа та оплатіть за QR-кодом або з призначенням з особистим кодом — голда надійде сама.
+                    <i>Автоматичне зарахування:</i> в особистому кабінеті натисніть «Підтримати проєкт», оберіть ігровий акаунт і персонажа та оплатіть за QR-кодом або з призначенням з особистим кодом – голда надійде сама.
                     <router-link v-if="userStore.isLoggedIn" :to="{ name: 'profile' }" class="support-project__payment-discord-link">Перейти в кабінет</router-link>
                 </p>
                 <p class="support-project__payment-instructions-text">
-                    Обов'язково завантажте <i>Квитанцію</i> та <i>Логін ІГРОВОГО Акаунту</i> (використовується для входу в гру) в приватні повідомлення discord — Oleksandr (volvan_007), щоб отримати бонус.
+                    Обов'язково завантажте <i>Квитанцію</i> та <i>Логін ІГРОВОГО Акаунту</i> (використовується для входу в гру) в приватні повідомлення discord – Oleksandr (volvan_007), щоб отримати бонус.
                 </p>
                 <p class="support-project__payment-instructions-link">
                     Посилання на нього можна знайти у розділі "правила" нашого <a class="support-project__payment-discord-link" href="https://discord.gg/3Ma5DaMUzQ">дискорду</a>

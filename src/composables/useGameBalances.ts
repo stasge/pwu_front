@@ -58,7 +58,7 @@ export function useGameBalances() {
     const balanceText = (gameId: number) => {
         const gold = balances.value.get(gameId)
         if (gold != null) return `${formatGold(gold)} гол.`
-        return loaded.value ? '—' : '…'
+        return loaded.value ? '–' : '…'
     }
 
     return { balances, loaded, failed, load, balanceText }

@@ -72,7 +72,7 @@ const setup = (event: Event) => {
                 Команд: <strong>{{ nextEntries.length }}</strong> ({{ sourceLabel }}). {{ describePlan(nextEntries.length) }}.<br>
                 Формат серій: чвертьфінал BO1 · півфінал BO3 · 3 місце BO3 · фінал BO5. У групі 1 перемога = 1 бал.
                 <template v-if="hasPendingTiebreaks">
-                    <br><span class="tour-setup__warn">Є нічиї за очками — заверши перегравання або зарандом місця.</span>
+                    <br><span class="tour-setup__warn">Є нічиї за очками – заверши перегравання або зарандом місця.</span>
                 </template>
             </p>
         </div>
