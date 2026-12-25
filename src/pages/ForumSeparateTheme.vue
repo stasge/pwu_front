@@ -193,7 +193,7 @@ const loadThemeData = async () => {
         const {data: _theme} = await fetchPost('/forum/getTheme', {id: themeId.value})
         const {data: _categories} = await fetchGet('/forum/getMain')
         theme.value = _theme
-        if (_theme?.name) setPageTitle(`${_theme.name} — Форум`, textSnippet(_theme.text))
+        if (_theme?.name) setPageTitle(`${_theme.name} – Форум`, textSnippet(_theme.text))
         category.value = _categories.find((cat: IForumCategory) => cat.id === +route.params.cat_id)
     })
 }

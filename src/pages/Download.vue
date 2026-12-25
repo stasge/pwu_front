@@ -62,7 +62,7 @@ const handleRegister = () => {
             <div class="download-page__instruction">
                 <img src="@/assets/images/download-divider.svg" class="download-page__divider" alt="divider">
                 <div class="download-page__instruction-content">
-                    <h3 class="download-page__instruction-text">3. Після підключення ISO-файлу у «Цей комп’ютер» з’явиться віртуальний диск — відкрийте його (або він відкриється автоматично).</h3>
+                    <h3 class="download-page__instruction-text">3. Після підключення ISO-файлу у «Цей комп’ютер» з’явиться віртуальний диск – відкрийте його (або він відкриється автоматично).</h3>
                 </div>
                 <img src="@/assets/images/download-divider.svg" class="download-page__divider" alt="divider">
             </div>
@@ -78,7 +78,7 @@ const handleRegister = () => {
 
             <div class="download-page__instruction">
                 <div class="download-page__instruction-content">
-                    <h3 class="download-page__instruction-text">Якщо при запуску гри з'являється синє вікно з повідомленням "ОС Windows захистила цей ПК", це стандартне попередження від SmartScreen — воно з'являється при запуску файлів від невідомих видавців.</h3>
+                    <h3 class="download-page__instruction-text">Якщо при запуску гри з'являється синє вікно з повідомленням "ОС Windows захистила цей ПК", це стандартне попередження від SmartScreen – воно з'являється при запуску файлів від невідомих видавців.</h3>
                     <div class="download-page__instruction-image">
                         <img src="@/assets/images/download-i-4.png" alt="instruction 4">
                     </div>
@@ -158,7 +158,7 @@ const handleRegister = () => {
                     <div class="download-page__instruction-image">
                         <img src="@/assets/images/download-i-14.png" alt="instruction 14">
                     </div>
-                    <p>Якщо при запуску гри бачиш таку помилку — потрібно завантажити і встановити вміст архіву.</p>
+                    <p>Якщо при запуску гри бачиш таку помилку – потрібно завантажити і встановити вміст архіву.</p>
                     <p>
                         <a class="fantasy-btn" href="/files/MPVCI_2.7_setup.zip" download>Завантажити архів</a>
                     </p>

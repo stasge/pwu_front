@@ -11,6 +11,7 @@ import {
     formatLabel,
     isTeamReg,
     joinTeamField,
+    shownTeam,
     playersPerTeam,
     removePlayer,
     removeTeam,
@@ -102,8 +103,8 @@ const applySub = () => {
 
 const confirmRemoveTeam = (event: Event, cat: Category, team: RegTeam) => {
     const message = teamInTournament(props.data, cat, team.id)
-        ? `Команда ${joinTeamField(team.members, 'nick')} уже грає в турнірі. Видалити її? Щоб замінити гравця, натисни ⇄.`
-        : `Видалити команду ${joinTeamField(team.members, 'nick')}?`
+        ? `Команда ${shownTeam(joinTeamField(team.members, 'nick'))} уже грає в турнірі. Видалити її? Щоб замінити гравця, натисни ⇄.`
+        : `Видалити команду ${shownTeam(joinTeamField(team.members, 'nick'))}?`
     ask(event, message, () => run(() => removeTeam(props.data, cat, team.id)))
 }
 </script>
@@ -119,7 +120,7 @@ const confirmRemoveTeam = (event: Event, cat: Category, team: RegTeam) => {
                         </select>
                     </label>
                     <p class="reg-form__hint">
-                        Командна реєстрація <strong>{{ formatLabel(data, resolvedCat) }}</strong> — {{ formSize }} гравці одразу
+                        Командна реєстрація <strong>{{ formatLabel(data, resolvedCat) }}</strong> – {{ formSize }} гравці одразу
                     </p>
                 </div>
                 <div v-for="(input, i) in inputs" :key="i" class="reg-member">

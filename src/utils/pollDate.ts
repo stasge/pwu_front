@@ -13,7 +13,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 /** dd.MM.yyyy HH:mm — показуємо як є, у часі сервера */
 export function formatPollDate(value?: string | null): string {
   const date = parsePollDate(value);
-  if (!date) return '—';
+  if (!date) return '–';
   return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 

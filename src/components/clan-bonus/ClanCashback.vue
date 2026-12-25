@@ -16,7 +16,7 @@ const tiers = [
 
 const payoutOptions = [
     { icon: uahIcon, text: 'У гривнях' },
-    { icon: goldIcon, text: 'У голді — у такому разі до суми голди додається ще +20% бонусом' },
+    { icon: goldIcon, text: 'У голді – у такому разі до суми голди додається ще +20% бонусом' },
     { icon: bagIcon, text: 'Або частково гривнями та частково голдою' },
 ]
 </script>

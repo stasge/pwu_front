@@ -205,11 +205,11 @@ const entryHint = (e: Entry) => {
     const sum = `${formatUah(p.amount)} грн`
     switch (e.status) {
         case 'bank':
-            return `${sum} — банк ще проводить платіж. Голду буде зараховано одразу після цього.`
+            return `${sum} – банк ще проводить платіж. Голду буде зараховано одразу після цього.`
         case 'review':
-            return `${sum} — платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
+            return `${sum} – платіж перевіряє адміністратор, після перевірки голду буде зараховано.`
         case 'pending':
-            return `${sum} — голда надходить на акаунт ${e.account}, зазвичай до 10 хвилин.`
+            return `${sum} – голда надходить на акаунт ${e.account}, зазвичай до 10 хвилин.`
         case 'credited':
             return `${sum} → ${formatGoldWord(p.gold)}${p.bonus_percent ? ` (бонус ${p.bonus_percent}%)` : ''} на акаунт ${e.account}. Дякуємо за підтримку!`
         default:
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
 })
 
 const formatTime = (value: string | null) => {
-    if (!value) return '—'
+    if (!value) return '–'
     const [date, time] = value.split(' ')
     const [y, m, d] = date.split('-')
     return `${d}.${m}.${y} ${time?.slice(0, 5) ?? ''}`
@@ -430,7 +430,7 @@ defineExpose({ showDia })
                                         <img :src="qrImage" alt="QR-код для оплати">
                                     </a>
                                     <span v-else class="tu__qr-empty"><i class="pi pi-qrcode"></i></span>
-                                    <p>Відскануйте в застосунку банку — реквізити й призначення з кодом підставляться самі. З телефона — натисніть на код.</p>
+                                    <p>Відскануйте в застосунку банку – реквізити й призначення з кодом підставляться самі. З телефона – натисніть на код.</p>
                                 </div>
 
                                 <div class="tu__purpose">
@@ -485,7 +485,7 @@ defineExpose({ showDia })
                                 <i class="pi pi-question-circle"></i>
                                 <div>
                                     <p class="tu__support-title">Голда не надійшла протягом кількох годин?</p>
-                                    <p>Напишіть у підтримку на сайті або в discord — <b>Oleksandr (volvan_007)</b>, додавши квитанцію про оплату.</p>
+                                    <p>Напишіть у підтримку на сайті або в discord – <b>Oleksandr (volvan_007)</b>, додавши квитанцію про оплату.</p>
                                 </div>
                             </div>
                         </template>
@@ -508,7 +508,7 @@ defineExpose({ showDia })
                                         але в неробочі години банку може тривати довше.
                                     </p>
                                     <p>
-                                        Якщо платіж довго не з'являється, напишіть у підтримку на сайті або в discord —
+                                        Якщо платіж довго не з'являється, напишіть у підтримку на сайті або в discord –
                                         <b>Oleksandr (volvan_007)</b>, додавши квитанцію про оплату.
                                     </p>
                                 </div>

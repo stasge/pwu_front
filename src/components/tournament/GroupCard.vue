@@ -46,7 +46,7 @@ const copyMatch = (match: Match, stage: string) =>
 
 const toggleDq = (event: Event, id: string, dq?: boolean) => {
     if (dq) {
-        ask(event, `Зняти дискваліфікацію з ${label(id)}? Технічні результати за її участі буде скинуто — ці бої треба буде зіграти.`, () =>
+        ask(event, `Зняти дискваліфікацію з ${label(id)}? Технічні результати за її участі буде скинуто – ці бої треба буде зіграти.`, () =>
             run(() => undoDisqualification(tour.value, id), `Дискваліфікацію з ${label(id)} знято`)
         )
         return
@@ -85,7 +85,7 @@ const randomNote = (tb: Tiebreak) =>
             </thead>
             <tbody>
                 <tr v-for="(row, i) in standings" :key="row.id" :class="{ 'is-dq': row.dq }">
-                    <td class="col-num">{{ row.dq ? '—' : i + 1 }}</td>
+                    <td class="col-num">{{ row.dq ? '–' : i + 1 }}</td>
                     <td class="col-nick">
                         <span class="standings-team">
                             <span class="team-cell">
@@ -130,7 +130,7 @@ const randomNote = (tb: Tiebreak) =>
                 @remove="(event) => removeMatch(event, m)"
             />
             <div v-if="!mainMatches.length" class="empty-state">Немає матчів</div>
-            <p v-if="editable && pointless.size" class="tiebreak-note pointless-note">Позначені бої «не впливає» можна не грати — їхній результат не змінить, хто куди проходить.</p>
+            <p v-if="editable && pointless.size" class="tiebreak-note pointless-note">Позначені бої «не впливає» можна не грати – їхній результат не змінить, хто куди проходить.</p>
         </div>
 
         <div v-for="tb in tiebreaks" :key="tb.id" class="tiebreak-card">

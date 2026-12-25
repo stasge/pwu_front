@@ -210,7 +210,7 @@ export function setFormat(data: TournamentData, cat: Category, format: number) {
 export function addSoloPlayer(data: TournamentData, cat: Category, input: PlayerInput) {
     const nick = input.nick.trim()
     if (!nick) throw new TournamentError('Вкажи нік')
-    if (isTeamReg(data, cat)) throw new TournamentError(`Категорія ${cat} — командна реєстрація`)
+    if (isTeamReg(data, cat)) throw new TournamentError(`Категорія ${cat} – командна реєстрація`)
     if (nickExists(data, nick)) throw new TournamentError('Такий нік уже зареєстрований')
     const slots = slotCount(data, cat)
     if (data.players[cat].length >= slots) throw new TournamentError(`Категорія ${cat} заповнена (${slots} слотів)`)
@@ -218,7 +218,7 @@ export function addSoloPlayer(data: TournamentData, cat: Category, input: Player
 }
 
 export function addTeam(data: TournamentData, cat: Category, inputs: PlayerInput[]) {
-    if (!isTeamReg(data, cat)) throw new TournamentError(`Категорія ${cat} — індивідуальна реєстрація`)
+    if (!isTeamReg(data, cat)) throw new TournamentError(`Категорія ${cat} – індивідуальна реєстрація`)
     const size = playersPerTeam(data, cat)
     if (data.teams[cat].length >= TEAM_SLOTS) throw new TournamentError(`Категорія ${cat} заповнена (${TEAM_SLOTS} команд)`)
 
@@ -730,12 +730,15 @@ export function teamMembers(data: TournamentData, cat: Category, entry: Entry): 
     return entry.label.split(' — ').map((nick) => findPlayerByNick(data, nick))
 }
 
+/** Склад команди для показу. У збережених турнірах ніки з'єднує « — »: за ним склад і ділиться, тож дані не змінюємо. */
+export const shownTeam = (label: string) => label.split(' — ').join(' – ')
+
 export function teamLabel(data: TournamentData, cat: Category, id: string | null) {
     if (!id) return ''
     const entry = data.tournaments[cat].entries.find((e) => e.id === id)
-    if (entry) return entry.label
+    if (entry) return shownTeam(entry.label)
     const team = data.teams[cat].find((t) => t.id === id)
-    if (team) return joinTeamField(team.members, 'nick')
+    if (team) return shownTeam(joinTeamField(team.members, 'nick'))
     return String(id)
 }
 
@@ -1043,7 +1046,7 @@ export function describeRandomPlacement(data: TournamentData, cat: Category, gro
     const places = clusterPlaces(tour, group, tb.teamIds)
     return tb.randomOrder.map((id, i) =>
         places.length === tb.randomOrder!.length
-            ? `${teamLabel(data, cat, id)} — ${placementLabelForPlan(tour.bracketPlan, places[i])}`
+            ? `${teamLabel(data, cat, id)} – ${placementLabelForPlan(tour.bracketPlan, places[i])}`
             : teamLabel(data, cat, id)
     )
 }
@@ -1085,12 +1088,12 @@ export function setupTournament(data: TournamentData, cat: Category) {
     if (n <= 5) {
         tour.groups = splitIntoGroups(ids, 1)
         tour.bracketPlan = 'finals-from-top4'
-        return 'Група сформована. Після всіх боїв — сітка фіналу'
+        return 'Група сформована. Після всіх боїв – сітка фіналу'
     }
     if (n <= 7) {
         tour.groups = splitIntoGroups(ids, 2)
         tour.bracketPlan = 'cross-semis'
-        return '2 групи сформовано. Після всіх боїв — півфінали'
+        return '2 групи сформовано. Після всіх боїв – півфінали'
     }
     tour.bracket = createBracket(ids)
     tour.bracketPlan = 'direct-quarters'
@@ -1107,7 +1110,7 @@ export function buildBracketFromGroups(data: TournamentData, cat: Category) {
     if (!tour.groups.length) throw new TournamentError('Спочатку потрібні групи')
     if (!groupsFullyPlayed(tour)) throw new TournamentError('Закінчи всі групові матчі')
     tour.groups.forEach((g) => ensureGroupTiebreaks(tour, g))
-    if (!allGroupsPlacementReady(tour)) throw new TournamentError('Є нічиї — потрібне перегравання або рандом')
+    if (!allGroupsPlacementReady(tour)) throw new TournamentError('Є нічиї – потрібне перегравання або рандом')
 
     if (tour.bracketPlan === 'finals-from-top4') {
         const { order } = resolvedGroupStandings(tour, tour.groups[0])
@@ -1248,7 +1251,7 @@ const FINAL_ANNOUNCE_MAX = 120
 
 function announceTeamLabel(data: TournamentData, cat: Category, id: string | null, { spaced = false } = {}) {
     if (!id) return 'TBD'
-    return teamLabel(data, cat, id).split(' — ').join(spaced ? ' / ' : '/')
+    return teamLabel(data, cat, id).split(' – ').join(spaced ? ' / ' : '/')
 }
 
 function matchAnnounceScores(match: Match) {

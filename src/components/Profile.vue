@@ -189,7 +189,7 @@ watch(
                 <span class="profile__polls-notice-dot"></span>
                 <span class="profile__polls-notice-text">
                     Є <b>{{ pollsStore.unreadCount }}</b>
-                    {{ ukPlural(pollsStore.unreadCount, 'нове голосування', 'нові голосування', 'нових голосувань') }} — ваш голос важливий
+                    {{ ukPlural(pollsStore.unreadCount, 'нове голосування', 'нові голосування', 'нових голосувань') }} – ваш голос важливий
                 </span>
             </template>
             <template v-else>
@@ -297,7 +297,7 @@ watch(
 
                     <div class="profile__top-up-total" :class="{ 'profile__top-up-total--loading': goldLoading }">
                         <img src="@/assets/images/clan-bonus/3-gold.svg" alt="Gold">
-                        <span>{{ goldTotals ? formatGold(goldTotals.total.adjustedGold) : '—' }}</span>
+                        <span>{{ goldTotals ? formatGold(goldTotals.total.adjustedGold) : '–' }}</span>
                     </div>
                     <p v-if="goldError" class="profile__top-up-text profile__top-up-text--error">{{ goldError }}</p>
                     <p v-else class="profile__top-up-text">

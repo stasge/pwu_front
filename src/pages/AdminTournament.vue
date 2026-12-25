@@ -36,7 +36,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined
 
 const saveLabel = computed(() => {
     if (saveState.value === 'pending' || saveState.value === 'saving') return 'Зберігаю…'
-    if (saveState.value === 'error') return '⚠ Не збережено — повторю спробу'
+    if (saveState.value === 'error') return '⚠ Не збережено – повторю спробу'
     return savedAt.value ? `Збережено · ${savedAt.value}` : 'Збережено'
 })
 
@@ -67,7 +67,7 @@ const flush = async () => {
         failing = false
     } catch (e: any) {
         if (e?.response?.status === 409 && e.data?.data) {
-            toast.error('Турнір змінили в іншій вкладці — завантажено актуальну версію')
+            toast.error('Турнір змінили в іншій вкладці – завантажено актуальну версію')
             dirty = false
             await applySnapshot(e.data.data)
             saveState.value = 'saved'

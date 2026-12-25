@@ -78,7 +78,7 @@ const validate = (): boolean => {
         return false
     }
     if (!!form.startsAt !== !!form.endsAt) {
-        toast.error('Вкажіть і дату початку, і дату завершення (або жодної — тоді це чернетка)')
+        toast.error('Вкажіть і дату початку, і дату завершення (або жодної – тоді це чернетка)')
         return false
     }
     if (form.startsAt && form.endsAt && new Date(form.endsAt) <= new Date(form.startsAt)) {
@@ -145,7 +145,7 @@ defineExpose({ showDia })
         <template #body>
             <form class="poll-form" @submit.prevent="save">
                 <p v-if="locked" class="poll-form__warning">
-                    В опитуванні вже є голоси — варіанти та видимість змінювати не можна.
+                    В опитуванні вже є голоси – варіанти та видимість змінювати не можна.
                 </p>
                 <p v-else-if="hasStarted" class="poll-form__warning">
                     Опитування вже стартувало. Зміна варіантів замінить їх повністю.

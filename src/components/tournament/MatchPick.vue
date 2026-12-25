@@ -38,7 +38,7 @@ const sideClass = (id: string | null) => ({
         >{{ teamLabel(data, cat, match.p1) }}</component>
         <div class="match-pick__meta">
             <span class="bo-tag">BO1</span>
-            <span class="match-pick__score">{{ played ? `${match.score1 || 0}:${match.score2 || 0}` : '—' }}</span>
+            <span class="match-pick__score">{{ played ? `${match.score1 || 0}:${match.score2 || 0}` : '–' }}</span>
             <span v-if="pointless" class="pointless-tag" title="Результат бою не змінить, хто куди проходить">не впливає</span>
             <span v-if="match.forfeit" class="forfeit-tag" title="Технічна перемога (дискваліфікація)">тех.</span>
         </div>

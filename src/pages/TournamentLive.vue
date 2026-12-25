@@ -56,7 +56,7 @@ const updatedLabel = computed(() => {
         </div>
 
         <div v-if="loaded && (!data || status === 'draft')" class="empty-state tournament-live__empty">
-            Зараз турнірів немає. Слідкуй за новинами — анонс з'явиться на головній.
+            Зараз турнірів немає. Слідкуй за новинами – анонс з'явиться на головній.
         </div>
 
         <template v-else-if="data && cat">
@@ -88,7 +88,7 @@ const updatedLabel = computed(() => {
             <RegisteredPlayers v-else :key="`reg-${cat}`" :data="data" :cat="cat" />
         </template>
 
-        <div v-else-if="data" class="empty-state tournament-live__empty">Реєстрація триває — турнір скоро почнеться.</div>
+        <div v-else-if="data" class="empty-state tournament-live__empty">Реєстрація триває – турнір скоро почнеться.</div>
     </div>
 </template>
 <style scoped lang="scss">

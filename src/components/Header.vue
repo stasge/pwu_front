@@ -78,11 +78,11 @@ function formatStatNumber(value: number): string {
 }
 
 const formattedAccountsCount = computed(() => {
-    return accountsCount.value != null ? formatStatNumber(accountsCount.value) : '—'
+    return accountsCount.value != null ? formatStatNumber(accountsCount.value) : '–'
 })
 
 const formattedOnlineCount = computed(() => {
-    if (!serverStatusCode.value) return '—'
+    if (!serverStatusCode.value) return '–'
     if (isServerOnline.value) return formatStatNumber(serverStatusCode.value!.count_online)
     return 0
 })
@@ -229,7 +229,7 @@ function openRegister() {
         <!-- Головний рядок: логотип і меню ліворуч, реєстрація і вхід праворуч -->
         <div class="header-main">
             <div class="header-main__left">
-                <router-link :to="{ name: 'home' }" class="header-main__logo" aria-label="Valor — на головну">
+                <router-link :to="{ name: 'home' }" class="header-main__logo" aria-label="Valor – на головну">
                     <img src="@/assets/images/header-logo-valor.png" alt="Valor">
                     <img v-if="isWinter" class="header-main__logo-hat" src="@/assets/images/santa-hat.svg" alt="">
                 </router-link>

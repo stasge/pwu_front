@@ -76,7 +76,7 @@ const sendVerificationCode = async () => {
       />
     </div>
     <p class="text-xl mb-3">
-      Якщо ви не бачите листа — перевірте папку «Спам».
+      Якщо ви не бачите листа – перевірте папку «Спам».
     </p>
     <span @click="sendVerificationCode" class="underline cursor-pointer">
       Відправити код повторно

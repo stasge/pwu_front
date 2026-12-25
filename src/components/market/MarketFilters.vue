@@ -271,7 +271,7 @@ const countLabel = computed(() => {
                                     <div class="mf-range">
                                         <input class="mf-input" inputmode="numeric" placeholder="від" aria-label="Рівень предмета від"
                                             :value="draft.level.min ?? ''" @input="setRange(draft.level, 'min', ($event.target as HTMLInputElement).value)">
-                                        <span class="mf-range__dash">—</span>
+                                        <span class="mf-range__dash">–</span>
                                         <input class="mf-input" inputmode="numeric" placeholder="до" aria-label="Рівень предмета до"
                                             :value="draft.level.max ?? ''" @input="setRange(draft.level, 'max', ($event.target as HTMLInputElement).value)">
                                     </div>
@@ -282,7 +282,7 @@ const countLabel = computed(() => {
                                     <div class="mf-range">
                                         <input class="mf-input" inputmode="numeric" placeholder="від" aria-label="Потрібний рівень персонажа від"
                                             :value="draft.reqLevel.min ?? ''" @input="setRange(draft.reqLevel, 'min', ($event.target as HTMLInputElement).value)">
-                                        <span class="mf-range__dash">—</span>
+                                        <span class="mf-range__dash">–</span>
                                         <input class="mf-input" inputmode="numeric" placeholder="до" aria-label="Потрібний рівень персонажа до"
                                             :value="draft.reqLevel.max ?? ''" @input="setRange(draft.reqLevel, 'max', ($event.target as HTMLInputElement).value)">
                                     </div>
@@ -297,7 +297,7 @@ const countLabel = computed(() => {
                                 <div class="mf-range">
                                     <input class="mf-input" inputmode="numeric" placeholder="від" aria-label="Ціна від"
                                         :value="draft.price.min ?? ''" @input="setRange(draft.price, 'min', ($event.target as HTMLInputElement).value)">
-                                    <span class="mf-range__dash">—</span>
+                                    <span class="mf-range__dash">–</span>
                                     <input class="mf-input" inputmode="numeric" placeholder="до" aria-label="Ціна до"
                                         :value="draft.price.max ?? ''" @input="setRange(draft.price, 'max', ($event.target as HTMLInputElement).value)">
                                 </div>
@@ -308,7 +308,7 @@ const countLabel = computed(() => {
                                 <div class="mf-range">
                                     <input class="mf-input" inputmode="numeric" placeholder="від" aria-label="Кількість від"
                                         :value="draft.total.min ?? ''" @input="setRange(draft.total, 'min', ($event.target as HTMLInputElement).value)">
-                                    <span class="mf-range__dash">—</span>
+                                    <span class="mf-range__dash">–</span>
                                     <input class="mf-input" inputmode="numeric" placeholder="до" aria-label="Кількість до"
                                         :value="draft.total.max ?? ''" @input="setRange(draft.total, 'max', ($event.target as HTMLInputElement).value)">
                                 </div>

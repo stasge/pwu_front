@@ -92,12 +92,12 @@ const visibilityHint = computed(() => {
     if (!poll.value) return ''
     switch (poll.value.visibility) {
         case 'anonymous':
-            return 'Голосування анонімне — хто за що голосував, не показується.'
+            return 'Голосування анонімне – хто за що голосував, не показується.'
         case 'public':
-            return 'Голосування публічне — список тих, хто голосував, видно всім.'
+            return 'Голосування публічне – список тих, хто голосував, видно всім.'
         case 'public_after_finish':
             return poll.value.status === 'finished'
-                ? 'Голосування завершене — список тих, хто голосував, тепер відкритий.'
+                ? 'Голосування завершене – список тих, хто голосував, тепер відкритий.'
                 : 'Список тих, хто голосував, стане відкритим після завершення.'
     }
 })
@@ -193,7 +193,7 @@ watch(pollId, (id) => {
 
             <div class="poll-page__meta">
                 <span class="poll-status" :class="`poll-status--${poll.status}`">{{ POLL_STATUS_LABELS[poll.status] }}</span>
-                <span>{{ formatPollDate(poll.startsAt) }} — {{ formatPollDate(poll.endsAt) }}</span>
+                <span>{{ formatPollDate(poll.startsAt) }} – {{ formatPollDate(poll.endsAt) }}</span>
             </div>
 
             <h1 class="poll-page__title">{{ poll.title }}</h1>
@@ -211,7 +211,7 @@ watch(pollId, (id) => {
                         >активний</button>
                         <Transition name="active-tip">
                             <span v-if="activeTipOpen" id="active-tip-text" class="active-tip__bubble" role="tooltip">
-                                <b>Активний</b> — щодня виконує щонайменше <b>50%</b> щоденної активності персонажа
+                                <b>Активний</b> – щодня виконує щонайменше <b>50%</b> щоденної активності персонажа
                             </span>
                         </Transition>
                     </span>
