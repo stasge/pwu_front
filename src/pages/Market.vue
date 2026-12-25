@@ -89,7 +89,41 @@ const showAllTopItems = async () => {
 // Перехід із «Товарів» до конкретного кота або магазину
 const focus = ref<{ stalls: number | null; shops: number | null }>({ stalls: null, shops: null })
 // Пошук у «Товарах»: живе тут, щоб смуга найходовіших товарів могла відкрити предмет
-const itemsQuery = ref('')
+// Початковий пошук — з адреси: /market?search={назва або ID предмета}, так на ринок веде база предметів
+const linkQuery = computed(() => String([route.query.search].flat()[0] ?? '').trim())
+const itemsQuery = ref(linkQuery.value)
+watch(linkQuery, (query) => { if (query) itemsQuery.value = query })
+// шукають уже щось інше — прибираємо пошук з адреси, щоб після оновлення сторінки він не повернувся
+watch(itemsQuery, (query) => {
+    if (linkQuery.value && query !== linkQuery.value) router.replace({ query: { ...route.query, search: undefined } })
+})
+
+// За посиланням із пошуком одразу показуємо результати, а не шапку ринку. Лічильники, найходовіші товари й сам список
+// довантажуються і зсувають сторінку, тож кілька секунд тримаємо вкладки під хедером — доки гравець не почне діяти сам
+const REVEAL_MS = 6000
+const USER_EVENTS = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+const contentRef = ref<HTMLElement | null>(null)
+const tabsWrapRef = ref<HTMLElement | null>(null)
+let stopReveal = () => {}
+const revealResults = () => {
+    stopReveal()
+    if (!contentRef.value || !linkQuery.value || tab.value !== 'items') return
+    const observer = new ResizeObserver(() => tabsWrapRef.value?.scrollIntoView({ behavior: 'instant', block: 'start' }))
+    const timer = setTimeout(() => stopReveal(), REVEAL_MS)
+    stopReveal = () => {
+        observer.disconnect()
+        clearTimeout(timer)
+        USER_EVENTS.forEach(name => window.removeEventListener(name, stopReveal))
+        stopReveal = () => {}
+    }
+    USER_EVENTS.forEach(name => window.addEventListener(name, stopReveal, { passive: true }))
+    // перший виклик спостерігача — одразу після розмітки
+    observer.observe(contentRef.value)
+}
+onMounted(revealResults)
+watch(linkQuery, revealResults)
+onBeforeUnmount(() => stopReveal())
+
 const pickTopItem = (name: string) => {
     itemsQuery.value = name
     setTab('items')
@@ -133,7 +167,7 @@ const summary = computed(() => status.value && [
             <img src="@/assets/images/top-up/bg-desktop.png" alt="">
         </picture>
 
-        <div class="market__content">
+        <div ref="contentRef" class="market__content">
             <section class="market__hero">
                 <h1 class="market__title">Ринок Valor</h1>
                 <p class="market__subtitle">Коти, комісійні магазини, аукціон і обмін золота в одному місці: хто що продає, хто що скуповує і за скільки.</p>
@@ -150,7 +184,7 @@ const summary = computed(() => status.value && [
             </section>
 
             <!-- На телефоні вкладки гортаються: стрілка з тінню праворуч показує, що там є ще -->
-            <div class="market__tabs-wrap" :class="{ 'can-right': tabsHint.canRight.value }">
+            <div ref="tabsWrapRef" class="market__tabs-wrap" :class="{ 'can-right': tabsHint.canRight.value }">
                 <div ref="tabsRef" class="market__tabs" role="tablist">
                     <button
                         v-for="t of TABS"
@@ -327,6 +361,9 @@ $gold-gradient: linear-gradient(180deg, #f8f8f8 0%, #fadfae 70%, #fbd298 100%);
         position: relative;
         align-self: stretch;
         max-width: 100%;
+        // коли сторінку прокручено до результатів: хедер уже враховано в scroll-padding-top (main.scss),
+        // а це — його рваний нижній край (.header-mask, 6vw), щоб він не закривав вкладки
+        scroll-margin-top: clamp(20px, 6vw, 113px);
     }
 
     &__tabs {
