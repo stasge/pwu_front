@@ -14,7 +14,10 @@ import Button from 'primevue/button';
 const showModal = ref(false);
 const { wrapAsyncCall } = useAsyncCallWrapper();
 const toasts = useToast();
-const availableAccounts = ref<{ is_active: boolean; user: GameUser }[]>([]);
+// is_new – ігровому акаунту менше 48 годин
+type PromoAccount = { is_active: boolean; is_new?: boolean; user: GameUser };
+
+const availableAccounts = ref<PromoAccount[]>([]);
 const form = reactive<{
   code: string;
   game_id: number | null;
@@ -67,15 +70,16 @@ const checkPromoCode = async () => {
   );
 };
 
-type AccountStatus = "available" | "used" | "noRoles";
+type AccountStatus = "available" | "used" | "tooNew" | "noRoles";
 
-const getAccountStatus = (acc: { is_active: boolean; user: GameUser }): AccountStatus => {
+const getAccountStatus = (acc: PromoAccount): AccountStatus => {
   if (!acc.is_active) return "used";
+  if (acc.is_new) return "tooNew";
   if (!acc.user.roles?.length) return "noRoles";
   return "available";
 };
 
-const chooseAccount = (acc: { is_active: boolean; user: GameUser }) => {
+const chooseAccount = (acc: PromoAccount) => {
   if (getAccountStatus(acc) !== "available") return;
   form.game_id = acc.user.id_game;
 };
@@ -130,6 +134,7 @@ defineExpose({
       </form>
       <div v-else-if="availableAccounts.length && !form.game_id" class="w-full">
         <p>Обрати можна лише акаунти зі створеними персонажами, на яких цей промокод ще не застосовано</p>
+        <p class="mt-2">Промокоди недоступні протягом 48 годин на нових акаунтах</p>
         <div class="game-acc__wrapper custom-scroll">
           <div
             v-for="(acc, index) in availableAccounts"
